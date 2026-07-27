@@ -18,14 +18,26 @@ export const GetEmailsParamsSchema =
 
 export type GetEmailsParams = z.infer<typeof GetEmailsParamsSchema>;
 
+export type EmailConnectionStatus =
+  | "ACTIVE"
+  | "ERROR"
+  | "REAUTH_REQUIRED"
+  | "CONNECTION_SUSPENDED"
+  | "DISCONNECTING"
+  | "DISCONNECTED";
+
 export interface Email {
   id: string;
   email: string;
   password?: string;
   email_account_id?: string;
   provider?: string;
-  status?: string;
+  status?: EmailConnectionStatus;
   last_error?: string;
+  webhook_expires_at?: string | null;
+  last_health_check_at?: string | null;
+  last_webhook_at?: string | null;
+  last_sync_at?: string | null;
 }
 
 export interface CreateEmailPayload {
@@ -152,18 +164,62 @@ export const connectIMAP = async (
   }
 };
 
-export const disconnectEmail = async (emailId: string): Promise<void> => {
+export interface EmailConnectionOperationResponse {
+  pending: boolean;
+  status?: string;
+}
+
+function getApiErrorMessage(errorData: unknown, fallback: string) {
+  if (!errorData || typeof errorData !== "object") return fallback;
+
+  const data = errorData as {
+    error?: string | string[];
+    errors?: string[];
+    message?: string | string[];
+  };
+  const error = data.errors?.[0] ?? data.error ?? data.message;
+  return Array.isArray(error) ? error[0] || fallback : error || fallback;
+}
+
+export const disconnectEmail = async (
+  emailId: string,
+): Promise<EmailConnectionOperationResponse> => {
   const response = await apiFetch(`/email-connections/${emailId}`, undefined, {
     method: "DELETE",
   });
 
   if (!response.ok) {
-    const errorData = await response.json();
-    const errorMessage = Array.isArray(errorData.message)
-      ? errorData.message[0]
-      : errorData.message;
-    throw new Error(errorMessage || "Failed to disconnect email connection");
+    const errorData = await parseApiResponse(response);
+    throw new Error(
+      getApiErrorMessage(errorData, "Failed to disconnect email connection"),
+    );
   }
+
+  return { pending: response.status === 202 };
+};
+
+export const healthCheckEmail = async (
+  emailId: string,
+): Promise<EmailConnectionOperationResponse> => {
+  const response = await apiFetch(
+    `/email-connections/${emailId}/health-check`,
+    undefined,
+    { method: "POST" },
+  );
+
+  if (!response.ok) {
+    const errorData = await parseApiResponse(response);
+    throw new Error(
+      getApiErrorMessage(errorData, "Gagal memeriksa koneksi email"),
+    );
+  }
+
+  if (response.status === 202 || response.status === 204) {
+    return { pending: response.status === 202 };
+  }
+
+  const data = (await parseApiResponse(response)) as { status?: string };
+  return { pending: false, status: data.status };
 };
 
 export interface InitializeConnectionResponse {
@@ -245,6 +301,7 @@ export const emailService = {
   deleteEmail,
   connectIMAP,
   disconnectEmail,
+  healthCheckEmail,
   initializeConnection,
   connectResend,
   connectCloudflare,

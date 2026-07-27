@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { EllipsisVertical, Plus, SquarePen, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  EllipsisVertical,
+  Plus,
+  RefreshCw,
+  SquarePen,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDebouncedCallback } from "use-debounce";
 import { NoData } from "@/components/custom/no-data";
@@ -39,19 +45,65 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useGlobalAlertDialog } from "@/context-providers/alert-dialog.provider";
+import { useAuth } from "@/context-providers/auth.provider";
 import { useWebSocket } from "@/hooks/use-websocket";
+import type { HealthCheckResult } from "@/lib/email-connection";
+import {
+  EMAIL_CONNECTION_CONTEXT,
+  getEmailConnectionEventName,
+  getEmailConnectionEventStatus,
+} from "@/lib/email-connection";
 import type { Email, EmailFilter } from "@/services/email.service";
 import {
   deleteEmail,
   disconnectEmail,
   GetEmailsParamsSchema,
   getAllEmail,
+  healthCheckEmail,
 } from "@/services/email.service";
 import type { OrderByDirection } from "@/types/order-by.type";
 
-const getSanitizedEmail = (emailStr: string) => {
-  return emailStr.toLowerCase().replace(/[.@]/g, "_");
-};
+function formatConnectionDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString("id-ID", {
+        dateStyle: "short",
+        timeStyle: "short",
+      });
+}
+
+function showHealthCheckResult(email: string, result: HealthCheckResult) {
+  switch (result) {
+    case "HEALTHY":
+      toast.success(`Koneksi email ${email} sehat.`);
+      break;
+    case "REPAIRED":
+      toast.success(`Koneksi email ${email} berhasil diperbaiki.`);
+      break;
+    case "DEGRADED":
+      toast.warning(
+        `Koneksi email ${email} masih bermasalah. Periksa detail koneksi.`,
+      );
+      break;
+    case "REAUTH_REQUIRED":
+      toast.error(
+        `Koneksi email ${email} memerlukan otorisasi ulang. Hubungkan kembali akun.`,
+      );
+      break;
+  }
+}
+
+function isHealthCheckResult(
+  value: string | undefined,
+): value is HealthCheckResult {
+  return (
+    value === "HEALTHY" ||
+    value === "REPAIRED" ||
+    value === "DEGRADED" ||
+    value === "REAUTH_REQUIRED"
+  );
+}
 
 export const Route = createFileRoute("/_dashboard/email/")({
   component: RouteComponent,
@@ -63,6 +115,7 @@ function RouteComponent() {
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const { showAlertDialog, hideAlertDialog } = useGlobalAlertDialog();
+  const { tenant } = useAuth();
 
   const [filter, setFilter] = useState<EmailFilter>({
     email: searchParam.email ?? "",
@@ -73,6 +126,15 @@ function RouteComponent() {
       ? `${searchParam.order_by}:${searchParam.order_direction}`
       : "default",
   );
+  const [pendingDisconnectIds, setPendingDisconnectIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [pendingHealthCheckIds, setPendingHealthCheckIds] = useState<
+    Set<string>
+  >(() => new Set());
+  const healthCheckBaselines = useRef(
+    new Map<string, { checkedAt?: string | null; status?: string }>(),
+  );
 
   const { subscribe } = useWebSocket();
 
@@ -81,43 +143,189 @@ function RouteComponent() {
     setFilter({ email: searchParam.email ?? "" });
   }, [searchParam.email]);
 
-  const { data: emails, isLoading: isFetchEmailLoading } = useQuery({
+  useEffect(() => {
+    setPendingDisconnectIds(new Set());
+    setPendingHealthCheckIds(new Set());
+    healthCheckBaselines.current.clear();
+  }, [
+    searchParam.page,
+    searchParam.email,
+    searchParam.order_by,
+    searchParam.order_direction,
+  ]);
+
+  const {
+    data: emails,
+    isLoading: isFetchEmailLoading,
+    refetch: refetchEmails,
+  } = useQuery({
     queryKey: ["email", searchParam],
     queryFn: ({ signal }) => getAllEmail({ ...searchParam, signal }),
   });
 
-  // WebSocket Subscription for Email Status Disconnections
   useEffect(() => {
-    if (!emails?.data || !subscribe) return;
+    if (!tenant?.id || !emails?.items) return;
 
-    const unsubscribes = emails.data
-      .filter((email) => email.provider)
-      .map((email) => {
-        const eventName = `${getSanitizedEmail(email.email)}:connection-status-changed`;
-        return subscribe(eventName, (data) => {
-          console.log("WebSocket event connection status changed:", data);
-          queryClient.invalidateQueries({ queryKey: ["email"] });
+    const unsubscribes = emails.items.flatMap((email) => {
+      if (!email.email_account_id) return [];
 
-          if (data.data === "REAUTH_REQUIRED") {
+      const statusUnsubscribe = subscribe(
+        getEmailConnectionEventName(
+          tenant.id,
+          email.email,
+          EMAIL_CONNECTION_CONTEXT.statusChanged,
+        ),
+        (data) => {
+          const status = getEmailConnectionEventStatus(data);
+          void queryClient.invalidateQueries({ queryKey: ["email"] });
+
+          if (status === "REAUTH_REQUIRED") {
             toast.error(
               `Koneksi email ${email.email} terputus! Perlu otorisasi ulang.`,
               { duration: 10000 },
             );
-          } else if (data.data === "CONNECTION_SUSPENDED") {
+          } else if (status === "CONNECTION_SUSPENDED") {
             toast.error(
               `Koneksi IMAP email ${email.email} ditangguhkan karena gagal login berulang kali.`,
               { duration: 10000 },
             );
           }
-        });
-      });
+        },
+      );
+
+      const disconnectedUnsubscribe = subscribe(
+        getEmailConnectionEventName(
+          tenant.id,
+          email.email,
+          EMAIL_CONNECTION_CONTEXT.disconnected,
+        ),
+        () => {
+          setPendingDisconnectIds((current) => {
+            const next = new Set(current);
+            next.delete(email.email_account_id || "");
+            return next;
+          });
+          toast.success(`Koneksi email ${email.email} berhasil diputuskan.`);
+          void queryClient.invalidateQueries({ queryKey: ["email"] });
+        },
+      );
+
+      const healthCheckUnsubscribe = subscribe(
+        getEmailConnectionEventName(
+          tenant.id,
+          email.email,
+          EMAIL_CONNECTION_CONTEXT.healthCheckCompleted,
+        ),
+        (data) => {
+          const result = getEmailConnectionEventStatus(data);
+          const accountId = email.email_account_id || "";
+          healthCheckBaselines.current.delete(accountId);
+          setPendingHealthCheckIds((current) => {
+            const next = new Set(current);
+            next.delete(accountId);
+            return next;
+          });
+          if (isHealthCheckResult(result)) {
+            showHealthCheckResult(email.email, result);
+          } else {
+            toast.info(`Pemeriksaan koneksi ${email.email} selesai.`);
+          }
+          void queryClient.invalidateQueries({ queryKey: ["email"] });
+        },
+      );
+
+      return [
+        statusUnsubscribe,
+        disconnectedUnsubscribe,
+        healthCheckUnsubscribe,
+      ];
+    });
 
     return () => {
       unsubscribes.forEach((unsub) => {
         unsub();
       });
     };
-  }, [emails, subscribe, queryClient]);
+  }, [emails, subscribe, queryClient, tenant?.id]);
+
+  useEffect(() => {
+    if (!emails?.items) return;
+
+    const completedDisconnects = emails.items.filter(
+      (email) =>
+        !!email.email_account_id &&
+        pendingDisconnectIds.has(email.email_account_id) &&
+        (email.status === "DISCONNECTED" || !email.provider),
+    );
+    completedDisconnects.forEach((email) => {
+      toast.success(`Koneksi email ${email.email} berhasil diputuskan.`);
+    });
+
+    const disconnectedIds = emails.items
+      .filter(
+        (email) =>
+          email.email_account_id &&
+          (email.status === "DISCONNECTED" || !email.provider),
+      )
+      .map((email) => email.email_account_id || "");
+    if (disconnectedIds.length > 0) {
+      setPendingDisconnectIds((current) => {
+        if (!disconnectedIds.some((id) => current.has(id))) return current;
+        const next = new Set(current);
+        disconnectedIds.forEach((id) => {
+          next.delete(id);
+        });
+        return next;
+      });
+    }
+
+    const completedHealthChecks = emails.items.filter((email) => {
+      const accountId = email.email_account_id;
+      if (!accountId || !pendingHealthCheckIds.has(accountId)) return false;
+      const baseline = healthCheckBaselines.current.get(accountId);
+      return (
+        !!email.last_health_check_at &&
+        email.last_health_check_at !== baseline?.checkedAt
+      );
+    });
+
+    if (completedHealthChecks.length > 0) {
+      for (const email of completedHealthChecks) {
+        const accountId = email.email_account_id || "";
+        const baseline = healthCheckBaselines.current.get(accountId);
+        const result: HealthCheckResult =
+          email.status === "REAUTH_REQUIRED"
+            ? "REAUTH_REQUIRED"
+            : email.status === "ERROR"
+              ? "DEGRADED"
+              : baseline?.status === "ERROR" && email.status === "ACTIVE"
+                ? "REPAIRED"
+                : "HEALTHY";
+        healthCheckBaselines.current.delete(accountId);
+        showHealthCheckResult(email.email, result);
+      }
+      setPendingHealthCheckIds((current) => {
+        const next = new Set(current);
+        completedHealthChecks.forEach((email) => {
+          next.delete(email.email_account_id || "");
+        });
+        return next;
+      });
+    }
+  }, [emails, pendingDisconnectIds, pendingHealthCheckIds]);
+
+  useEffect(() => {
+    const shouldPoll =
+      pendingDisconnectIds.size > 0 ||
+      pendingHealthCheckIds.size > 0 ||
+      emails?.items.some((email) => email.status === "DISCONNECTING");
+    if (!shouldPoll) return;
+
+    const interval = window.setInterval(() => {
+      void refetchEmails();
+    }, 3000);
+    return () => window.clearInterval(interval);
+  }, [emails, pendingDisconnectIds, pendingHealthCheckIds, refetchEmails]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteEmail(id),
@@ -134,16 +342,79 @@ function RouteComponent() {
   });
 
   const disconnectMutation = useMutation({
-    mutationFn: (id: string) => disconnectEmail(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email"] });
-      toast.success("Koneksi email berhasil diputuskan.");
+    mutationFn: (email: Email) => disconnectEmail(email.email_account_id || ""),
+    onMutate: (email) => {
+      if (!email.email_account_id) return;
+      setPendingDisconnectIds((current) =>
+        new Set(current).add(email.email_account_id || ""),
+      );
     },
-    onError: (error) => {
+    onSuccess: (result, email) => {
+      void queryClient.invalidateQueries({ queryKey: ["email"] });
+      if (result.pending) {
+        toast.info(`Pemutusan koneksi ${email.email} sedang diproses.`);
+      } else {
+        setPendingDisconnectIds((current) => {
+          const next = new Set(current);
+          next.delete(email.email_account_id || "");
+          return next;
+        });
+        toast.success("Koneksi email berhasil diputuskan.");
+      }
+    },
+    onError: (error, email) => {
+      setPendingDisconnectIds((current) => {
+        const next = new Set(current);
+        next.delete(email.email_account_id || "");
+        return next;
+      });
       toast.error(`Gagal memutuskan koneksi: ${error.message}`);
     },
     onSettled: () => {
       hideAlertDialog();
+    },
+  });
+
+  const healthCheckMutation = useMutation({
+    mutationFn: (email: Email) =>
+      healthCheckEmail(email.email_account_id || ""),
+    onMutate: (email) => {
+      if (!email.email_account_id) return;
+      healthCheckBaselines.current.set(email.email_account_id, {
+        checkedAt: email.last_health_check_at,
+        status: email.status,
+      });
+      setPendingHealthCheckIds((current) =>
+        new Set(current).add(email.email_account_id || ""),
+      );
+    },
+    onSuccess: (result, email) => {
+      void queryClient.invalidateQueries({ queryKey: ["email"] });
+      if (result.pending) {
+        toast.info(`Pemeriksaan koneksi ${email.email} sedang diproses.`);
+        return;
+      }
+
+      healthCheckBaselines.current.delete(email.email_account_id || "");
+      setPendingHealthCheckIds((current) => {
+        const next = new Set(current);
+        next.delete(email.email_account_id || "");
+        return next;
+      });
+      if (isHealthCheckResult(result.status)) {
+        showHealthCheckResult(email.email, result.status);
+      } else {
+        toast.success(`Pemeriksaan koneksi ${email.email} selesai.`);
+      }
+    },
+    onError: (error, email) => {
+      healthCheckBaselines.current.delete(email.email_account_id || "");
+      setPendingHealthCheckIds((current) => {
+        const next = new Set(current);
+        next.delete(email.email_account_id || "");
+        return next;
+      });
+      toast.error(`Gagal memeriksa koneksi: ${error.message}`);
     },
   });
 
@@ -215,8 +486,7 @@ function RouteComponent() {
               confirmText: "Yakin, Hapus Koneksi",
               cancelText: "Batal",
               isConfirming: disconnectMutation.isPending,
-              onConfirm: () =>
-                disconnectMutation.mutate(email.email_account_id || ""),
+              onConfirm: () => disconnectMutation.mutate(email),
             });
           }, 150);
         },
@@ -234,10 +504,14 @@ function RouteComponent() {
         ),
         confirmText: "Putuskan",
         isConfirming: disconnectMutation.isPending,
-        onConfirm: () =>
-          disconnectMutation.mutate(email.email_account_id || ""),
+        onConfirm: () => disconnectMutation.mutate(email),
       });
     }
+  };
+
+  const handleHealthCheck = (email: Email) => {
+    if (!email.email_account_id) return;
+    healthCheckMutation.mutate(email);
   };
 
   const handleSearchEmail = useDebouncedCallback((value: string) => {
@@ -361,152 +635,269 @@ function RouteComponent() {
                   <TableHead className="font-bold text-xs">
                     Alamat Email
                   </TableHead>
-                  <TableHead className="w-[150px] font-bold text-xs">
+                  <TableHead className="w-[240px] font-bold text-xs">
                     Koneksi
                   </TableHead>
                   <TableHead className="w-[200px] font-bold text-xs">
                     Password
                   </TableHead>
-                  <TableHead className="w-[180px] text-center font-bold text-xs">
+                  <TableHead className="w-[330px] text-center font-bold text-xs">
                     Aksi
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {emails.items.map((email, idx) => (
-                  <TableRow
-                    key={email.id}
-                    className="hover:bg-muted/30 transition-colors"
-                  >
-                    <TableCell className="text-center font-medium text-xs py-3">
-                      {getRowNumber(idx)}
-                    </TableCell>
-                    <TableCell className="font-semibold text-xs py-3 text-foreground/80">
-                      {email.email}
-                    </TableCell>
-                    <TableCell className="py-3">
-                      {email.provider ? (
-                        <div className="flex items-center gap-1.5 font-medium text-xs">
-                          <span
-                            className={`h-2 w-2 rounded-full ${
-                              email.status === "ACTIVE"
-                                ? "bg-emerald-500 animate-pulse"
-                                : email.status === "REAUTH_REQUIRED" ||
-                                    email.status === "CONNECTION_SUSPENDED"
-                                  ? "bg-amber-500 animate-pulse"
-                                  : "bg-rose-500"
-                            }`}
-                          />
-                          <span className="capitalize">{email.provider}</span>
-                          {email.status !== "ACTIVE" && (
-                            <span className="text-[10px] font-semibold text-rose-500">
-                              (
-                              {email.status === "REAUTH_REQUIRED" ||
-                              email.status === "CONNECTION_SUSPENDED"
-                                ? "Koneksi Terputus"
-                                : email.status}
-                              )
+                {emails.items.map((email, idx) => {
+                  const accountId = email.email_account_id || "";
+                  const disconnectRequestPending =
+                    pendingDisconnectIds.has(accountId);
+                  const isDisconnecting =
+                    email.status === "DISCONNECTING" ||
+                    disconnectRequestPending;
+                  const isCheckingHealth = pendingHealthCheckIds.has(accountId);
+                  const canCheckHealth =
+                    (email.provider === "gmail" ||
+                      email.provider === "outlook") &&
+                    (email.status === "ACTIVE" || email.status === "ERROR");
+                  const canReconnect =
+                    !!email.provider &&
+                    (email.status === "ERROR" ||
+                      email.status === "REAUTH_REQUIRED" ||
+                      email.status === "CONNECTION_SUSPENDED");
+                  const canDisconnect =
+                    canCheckHealth ||
+                    email.status === "REAUTH_REQUIRED" ||
+                    email.status === "CONNECTION_SUSPENDED";
+                  const needsConnection =
+                    !email.provider ||
+                    !email.status ||
+                    email.status === "DISCONNECTED";
+                  const showsConnection =
+                    isDisconnecting ||
+                    (!!email.provider &&
+                      !!email.status &&
+                      email.status !== "DISCONNECTED");
+                  const statusLabel = isDisconnecting
+                    ? "Memutuskan..."
+                    : email.status === "ERROR"
+                      ? "Bermasalah"
+                      : email.status === "REAUTH_REQUIRED"
+                        ? "Otorisasi Ulang"
+                        : email.status === "CONNECTION_SUSPENDED"
+                          ? "Ditangguhkan"
+                          : email.status;
+
+                  return (
+                    <TableRow
+                      key={email.id}
+                      className="hover:bg-muted/30 transition-colors"
+                    >
+                      <TableCell className="text-center font-medium text-xs py-3">
+                        {getRowNumber(idx)}
+                      </TableCell>
+                      <TableCell className="font-semibold text-xs py-3 text-foreground/80">
+                        {email.email}
+                      </TableCell>
+                      <TableCell className="py-3">
+                        <div className="space-y-1.5">
+                          {showsConnection ? (
+                            <div className="flex items-center gap-1.5 font-medium text-xs">
+                              <span
+                                className={`h-2 w-2 shrink-0 rounded-full ${
+                                  email.status === "ACTIVE"
+                                    ? "bg-emerald-500 animate-pulse"
+                                    : isDisconnecting
+                                      ? "bg-blue-500 animate-pulse"
+                                      : email.status === "REAUTH_REQUIRED" ||
+                                          email.status ===
+                                            "CONNECTION_SUSPENDED"
+                                        ? "bg-amber-500 animate-pulse"
+                                        : "bg-rose-500"
+                                }`}
+                              />
+                              <span className="capitalize">
+                                {email.provider || "Email"}
+                              </span>
+                              {(isDisconnecting ||
+                                email.status !== "ACTIVE") && (
+                                <span className="text-[10px] font-semibold text-rose-500">
+                                  ({statusLabel})
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground/60 italic">
+                              Tidak Terkoneksi
                             </span>
                           )}
+                          {(email.last_health_check_at ||
+                            email.last_webhook_at ||
+                            email.last_sync_at) && (
+                            <div className="space-y-0.5 text-[9px] leading-tight text-muted-foreground">
+                              {email.last_health_check_at && (
+                                <p>
+                                  Periksa:{" "}
+                                  {formatConnectionDate(
+                                    email.last_health_check_at,
+                                  )}
+                                </p>
+                              )}
+                              {email.last_webhook_at && (
+                                <p>
+                                  Webhook:{" "}
+                                  {formatConnectionDate(email.last_webhook_at)}
+                                </p>
+                              )}
+                              {email.last_sync_at && (
+                                <p>
+                                  Sinkron:{" "}
+                                  {formatConnectionDate(email.last_sync_at)}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/60 italic">
-                          Tidak Terkoneksi
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="py-3">
-                      {email.password ? (
-                        <PasswordText className="text-muted-foreground hover:text-foreground">
-                          {email.password}
-                        </PasswordText>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/60 italic">
-                          Tidak ada password
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center py-3">
-                      <div className="flex items-center justify-center gap-2">
-                        {email.provider ? (
-                          <div className="flex items-center gap-2">
-                            {(email.status === "REAUTH_REQUIRED" ||
-                              email.status === "CONNECTION_SUSPENDED") && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                asChild
-                                className="h-7 text-[10px] font-semibold px-2.5 cursor-pointer"
-                              >
-                                <Link
-                                  to="/email/connect/$id"
-                                  params={{ id: email.id }}
-                                >
-                                  Hubungkan Lagi
-                                </Link>
-                              </Button>
-                            )}
+                      </TableCell>
+                      <TableCell className="py-3">
+                        {email.password ? (
+                          <PasswordText className="text-muted-foreground hover:text-foreground">
+                            {email.password}
+                          </PasswordText>
+                        ) : (
+                          <span className="text-xs text-muted-foreground/60 italic">
+                            Tidak ada password
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center py-3">
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          {email.status === "DISCONNECTING" &&
+                          !disconnectRequestPending ? (
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => handleDisconnectEmail(email)}
-                              className="h-7 text-[10px] font-semibold border-rose-500/20 hover:border-rose-500 hover:bg-rose-500/5 text-rose-500 transition-colors px-2.5 cursor-pointer"
+                              disabled={!accountId}
+                              onClick={() => disconnectMutation.mutate(email)}
+                              className="h-7 text-[10px] font-semibold px-2.5 cursor-pointer"
                             >
-                              Putuskan
+                              Coba Putuskan Lagi
                             </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            asChild
-                            className="h-7 text-[10px] font-semibold px-2.5 cursor-pointer"
-                          >
-                            <Link
-                              to="/email/connect/$id"
-                              params={{ id: email.id }}
-                            >
-                              Hubungkan
-                            </Link>
-                          </Button>
-                        )}
-
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
+                          ) : isDisconnecting ? (
                             <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              className="cursor-pointer"
+                              variant="outline"
+                              size="sm"
+                              disabled
+                              className="h-7 text-[10px] font-semibold px-2.5"
                             >
-                              <EllipsisVertical className="size-4 text-muted-foreground hover:text-foreground" />
+                              <RefreshCw className="mr-1 size-3 animate-spin" />
+                              Memutuskan...
                             </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="text-xs">
-                            <DropdownMenuItem
-                              onSelect={() =>
-                                navigate({
-                                  to: "/email/$id",
-                                  params: { id: email.id },
-                                })
-                              }
-                              className="gap-2 text-xs"
+                          ) : (
+                            <>
+                              {canCheckHealth && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={isCheckingHealth || !accountId}
+                                  onClick={() => handleHealthCheck(email)}
+                                  className="h-7 text-[10px] font-semibold px-2.5 cursor-pointer"
+                                >
+                                  {isCheckingHealth && (
+                                    <RefreshCw className="mr-1 size-3 animate-spin" />
+                                  )}
+                                  {email.status === "ERROR"
+                                    ? "Periksa dan Perbaiki"
+                                    : "Periksa Koneksi"}
+                                </Button>
+                              )}
+                              {canReconnect && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  asChild
+                                  className="h-7 text-[10px] font-semibold px-2.5 cursor-pointer"
+                                >
+                                  <Link
+                                    to="/email/connect/$id"
+                                    params={{ id: email.id }}
+                                  >
+                                    Hubungkan Lagi
+                                  </Link>
+                                </Button>
+                              )}
+                              {canDisconnect && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={!accountId}
+                                  onClick={() => handleDisconnectEmail(email)}
+                                  className="h-7 text-[10px] font-semibold border-rose-500/20 hover:border-rose-500 hover:bg-rose-500/5 text-rose-500 transition-colors px-2.5 cursor-pointer"
+                                >
+                                  {email.status === "REAUTH_REQUIRED" ||
+                                  email.status === "CONNECTION_SUSPENDED"
+                                    ? "Putuskan Paksa"
+                                    : "Putuskan"}
+                                </Button>
+                              )}
+                              {needsConnection && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  asChild
+                                  className="h-7 text-[10px] font-semibold px-2.5 cursor-pointer"
+                                >
+                                  <Link
+                                    to="/email/connect/$id"
+                                    params={{ id: email.id }}
+                                  >
+                                    Hubungkan
+                                  </Link>
+                                </Button>
+                              )}
+                            </>
+                          )}
+
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                disabled={isDisconnecting}
+                                className="cursor-pointer"
+                              >
+                                <EllipsisVertical className="size-4 text-muted-foreground hover:text-foreground" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="end"
+                              className="text-xs"
                             >
-                              <SquarePen className="size-3.5" />
-                              Ubah
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onSelect={() => handleDeleteEmail(email)}
-                              className="gap-2 text-destructive focus:bg-destructive/5 focus:text-destructive text-xs"
-                            >
-                              <Trash2 className="size-3.5" />
-                              Hapus
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                              <DropdownMenuItem
+                                onSelect={() =>
+                                  navigate({
+                                    to: "/email/$id",
+                                    params: { id: email.id },
+                                  })
+                                }
+                                className="gap-2 text-xs"
+                              >
+                                <SquarePen className="size-3.5" />
+                                Ubah
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => handleDeleteEmail(email)}
+                                className="gap-2 text-destructive focus:bg-destructive/5 focus:text-destructive text-xs"
+                              >
+                                <Trash2 className="size-3.5" />
+                                Hapus
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           ) : (

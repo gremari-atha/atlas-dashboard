@@ -30,7 +30,13 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AGGREGATOR_URL } from "@/constants/api-url.cont";
+import { useAuth } from "@/context-providers/auth.provider";
 import { useWebSocket } from "@/hooks/use-websocket";
+import {
+  EMAIL_CONNECTION_CONTEXT,
+  getEmailConnectionEventName,
+} from "@/lib/email-connection";
+import type { Email } from "@/services/email.service";
 import {
   connectCloudflare,
   connectIMAP,
@@ -39,10 +45,6 @@ import {
   initializeConnection,
 } from "@/services/email.service";
 
-const getSanitizedEmail = (emailStr: string) => {
-  return emailStr.toLowerCase().replace(/[.@]/g, "_");
-};
-
 export const Route = createFileRoute("/_dashboard/email/connect/$id")({
   component: RouteComponent,
 });
@@ -50,8 +52,13 @@ export const Route = createFileRoute("/_dashboard/email/connect/$id")({
 function RouteComponent() {
   const { id } = Route.useParams();
   const queryClient = useQueryClient();
+  const { tenant } = useAuth();
 
-  const { data: email, isLoading: isFetchEmailLoading } = useQuery({
+  const {
+    data: email,
+    isLoading: isFetchEmailLoading,
+    refetch: refetchEmail,
+  } = useQuery({
     queryKey: ["email", id],
     queryFn: ({ signal }) => getEmailById(id, signal),
   });
@@ -63,7 +70,7 @@ function RouteComponent() {
   >(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [connectionStatus, setConnectionStatus] = useState<
-    "idle" | "connecting" | "success" | "failed"
+    "idle" | "connecting" | "failed"
   >("idle");
   const [connectionError, setConnectionError] = useState<string>("");
 
@@ -124,11 +131,12 @@ function RouteComponent() {
       );
       setStep(2);
       if (
-        email.provider !== "imap" &&
-        email.provider !== "resend" &&
-        email.provider !== "cloudflare"
+        email.status !== "ACTIVE" &&
+        (email.provider === "gmail" || email.provider === "outlook")
       ) {
-        setConnectionStatus("connecting");
+        setConnectionStatus((current) =>
+          current === "failed" ? current : "connecting",
+        );
       }
     }
   }, [email]);
@@ -145,25 +153,49 @@ function RouteComponent() {
   // 4. WebSocket Listener for success event (Gmail/Outlook)
   useEffect(() => {
     if (
+      !tenant?.id ||
       !email ||
       !email.email_account_id ||
       (provider !== "gmail" && provider !== "outlook")
     )
       return;
 
-    const eventName = `${getSanitizedEmail(email.email)}:connection-success`;
-    const unsubscribe = subscribe(eventName, (data) => {
-      console.log("WebSocket event connection success:", data);
-      toast.success(`Email ${email.email} berhasil terhubung!`);
-      queryClient.invalidateQueries({ queryKey: ["email", id] });
-      queryClient.invalidateQueries({ queryKey: ["email"] });
-      setConnectionStatus("success");
+    const eventName = getEmailConnectionEventName(
+      tenant.id,
+      email.email,
+      EMAIL_CONNECTION_CONTEXT.connectionSuccess,
+    );
+    const unsubscribe = subscribe(eventName, () => {
+      void (async () => {
+        await queryClient.invalidateQueries({
+          queryKey: ["email", id],
+          exact: true,
+        });
+        const persistedEmail = queryClient.getQueryData<Email>(["email", id]);
+        if (persistedEmail?.status === "ACTIVE") {
+          toast.success(`Email ${email.email} berhasil terhubung!`);
+        }
+        await queryClient.invalidateQueries({ queryKey: ["email"] });
+      })();
     });
 
     return () => {
       unsubscribe();
     };
-  }, [email, provider, subscribe, queryClient, id]);
+  }, [email, provider, subscribe, queryClient, id, tenant?.id]);
+
+  useEffect(() => {
+    const isWaitingForOAuth =
+      connectionStatus === "connecting" &&
+      (provider === "gmail" || provider === "outlook") &&
+      email?.status !== "ACTIVE";
+    if (!isWaitingForOAuth) return;
+
+    const interval = window.setInterval(() => {
+      void refetchEmail();
+    }, 3000);
+    return () => window.clearInterval(interval);
+  }, [connectionStatus, email?.status, provider, refetchEmail]);
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -190,10 +222,12 @@ function RouteComponent() {
         security: imapSecurity,
       });
 
-      setConnectionStatus("success");
       toast.success("Koneksi IMAP berhasil terhubung!");
-      queryClient.invalidateQueries({ queryKey: ["email", id] });
-      queryClient.invalidateQueries({ queryKey: ["email"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["email", id],
+        exact: true,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["email"] });
     } catch (err: any) {
       console.error("IMAP connection error:", err);
       setConnectionStatus("failed");
@@ -218,10 +252,12 @@ function RouteComponent() {
         webhook_secret: resendWebhookSecret,
       });
 
-      setConnectionStatus("success");
       toast.success("Koneksi Resend berhasil terhubung!");
-      queryClient.invalidateQueries({ queryKey: ["email", id] });
-      queryClient.invalidateQueries({ queryKey: ["email"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["email", id],
+        exact: true,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["email"] });
     } catch (err: any) {
       console.error("Resend connection error:", err);
       setConnectionStatus("failed");
@@ -245,10 +281,12 @@ function RouteComponent() {
         token: cfToken,
       });
 
-      setConnectionStatus("success");
       toast.success("Koneksi Cloudflare berhasil terhubung!");
-      queryClient.invalidateQueries({ queryKey: ["email", id] });
-      queryClient.invalidateQueries({ queryKey: ["email"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["email", id],
+        exact: true,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["email"] });
     } catch (err: any) {
       console.error("Cloudflare connection error:", err);
       setConnectionStatus("failed");
@@ -290,7 +328,7 @@ function RouteComponent() {
           <CardDescription className="text-xs">
             {step === 1
               ? "Pilih platform email yang digunakan oleh akun Anda."
-              : connectionStatus === "success"
+              : email?.status === "ACTIVE"
                 ? "Koneksi berhasil terjalin."
                 : provider === "imap"
                   ? "Lengkapi detail konfigurasi koneksi server IMAP."
@@ -312,7 +350,7 @@ function RouteComponent() {
             <div className="py-8 text-center text-xs text-muted-foreground">
               Data email tidak ditemukan.
             </div>
-          ) : connectionStatus === "success" ? (
+          ) : email.status === "ACTIVE" ? (
             <div className="flex flex-col items-center justify-center py-8 space-y-4 text-center animate-in zoom-in duration-300">
               <CheckCircle2 className="size-12 text-emerald-500" />
               <div className="space-y-1">
