@@ -19,6 +19,26 @@ export interface BotLog {
   created_at: string;
 }
 
+interface BotLogResponse {
+  id: string | number;
+  bot_name?: string;
+  botName?: string;
+  level: string;
+  message: string;
+  created_at?: string;
+  createdAt?: string;
+}
+
+export function normalizeBotLog(log: BotLogResponse): BotLog {
+  return {
+    id: String(log.id),
+    bot_name: log.bot_name ?? log.botName ?? "",
+    level: log.level,
+    message: log.message,
+    created_at: log.created_at ?? log.createdAt ?? "",
+  };
+}
+
 export const BotLogsFilterSchema = z.object({
   botName: z.string(),
   page: z.number().optional().default(1),
@@ -89,8 +109,8 @@ export async function getBotLogs(params: BotLogsFilter) {
     throw new Error(errorData.message || "Failed to fetch bot logs");
   }
   const data = await response.json();
-  const items = data.data || [];
-  return mapPaginatedResponse({
+  const items = (data.data || []).map(normalizeBotLog);
+  return mapPaginatedResponse<BotLog>({
     data: items,
     meta: data.meta || {
       page: params.page || 1,

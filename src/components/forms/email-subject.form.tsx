@@ -4,7 +4,14 @@ import type { EmailSubject } from "@/services/email-subject.service";
 
 export const EmailSubjectFormSchema = z.object({
   subject: z.string().min(1, "Subject wajib diisi"),
-  context: z.string().optional(),
+  context: z
+    .string()
+    .trim()
+    .min(1, "Context wajib diisi")
+    .regex(
+      /^[A-Za-z0-9_-]+$/,
+      "Context hanya boleh berisi huruf, angka, _ dan -",
+    ),
   extract_method: z.string().min(1, "Extract method wajib diisi"),
 });
 
@@ -31,7 +38,7 @@ export function EmailSubjectForm({
     onSubmit: ({ value }) => {
       onSubmit({
         subject: value.subject,
-        context: value.context?.trim() || null,
+        context: value.context,
         extract_method: value.extract_method,
       });
     },
@@ -65,7 +72,7 @@ export function EmailSubjectForm({
           <form.AppField name="context">
             {(field) => (
               <field.TextField
-                label="Context (Opsional)"
+                label="Context"
                 placeholder="Masukkan context untuk bot..."
               />
             )}

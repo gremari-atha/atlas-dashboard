@@ -37,15 +37,26 @@ import { Separator } from "@/components/ui/separator";
 import { useGlobalAlertDialog } from "@/context-providers/alert-dialog.provider";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { getStoredTenant } from "@/lib/api-client";
+import {
+  buildSecretSafeConfig,
+  decodeConfigResult,
+  isSecretField,
+} from "@/lib/config-transport";
 import { formatDateIdStandard } from "@/lib/time-converter";
 import {
   type BotLog,
+  getActiveBots,
   getBotLogs,
   sendBotRestart,
   sendBotResume,
   sendBotStandby,
 } from "@/services/bot.service";
-import type { AppConfig, ModuleConfig } from "@/types/config.type";
+import type {
+  AppConfig,
+  ConfigMetadata,
+  FieldSchema,
+  ModuleConfig,
+} from "@/types/config.type";
 
 export const Route = createFileRoute("/_dashboard/bot/$botName")({
   component: RouteComponent,
@@ -64,7 +75,7 @@ function RouteComponent() {
   const [logsPage, setLogsPage] = useState(1);
   const [hasMoreLogs, setHasMoreLogs] = useState(true);
   const [isLoadingMoreLogs, setIsLoadingMoreLogs] = useState(false);
-  const consoleEndRef = useRef<HTMLDivElement>(null);
+  const terminalViewportRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
 
   // Config state
@@ -73,30 +84,56 @@ function RouteComponent() {
     "OFFLINE",
   );
   const [isSavingConfig, setIsSavingConfig] = useState(false);
+  const [isLoadingConfig, setIsLoadingConfig] = useState(false);
+  const configRequestIdRef = useRef<string | null>(null);
+  const configUpdateRequestIdRef = useRef<string | null>(null);
+  const configRequestTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const configUpdateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [actionLoading, setActionLoading] = useState<Record<string, boolean>>(
     {},
   );
 
   // Form states for modules CRUD
   const [moduleEdits, setModuleEdits] = useState<ModuleConfig[]>([]);
-  const [moduleSchemas, setModuleSchemas] = useState<any[]>([]);
+  const [configMetadata, setConfigMetadata] = useState<ConfigMetadata>({
+    modules: [],
+    configuredSecrets: [],
+  });
   const [newModuleName, setNewModuleName] = useState("");
   const [newModuleType, setNewModuleType] = useState("shopee-order");
   const [newModuleInterval, setNewModuleInterval] = useState(300);
 
-  // Load historical logs page 1 on mount
+  // Reset bot-specific state and load non-sensitive detail data.
   useEffect(() => {
+    let cancelled = false;
+    setLogs([]);
+    setLogsPage(1);
+    setHasMoreLogs(true);
+    setConfig(null);
+    setModuleEdits([]);
+    setConfigMetadata({ modules: [], configuredSecrets: [] });
+    setIsLoadingConfig(false);
+    setIsSavingConfig(false);
+    configRequestIdRef.current = null;
+    configUpdateRequestIdRef.current = null;
+    if (configRequestTimeoutRef.current) {
+      clearTimeout(configRequestTimeoutRef.current);
+      configRequestTimeoutRef.current = null;
+    }
+    if (configUpdateTimeoutRef.current) {
+      clearTimeout(configUpdateTimeoutRef.current);
+      configUpdateTimeoutRef.current = null;
+    }
+
     async function loadInitialLogs() {
       try {
         const res = await getBotLogs({ botName, page: 1, limit: 50 });
-        const items = (res.items || []).map((l: any, idx: number) => ({
-          id: l.id || String(idx),
-          bot_name: l.bot_name,
-          level: l.level,
-          message: l.message,
-          created_at: l.created_at,
-        }));
-        setLogs(items.reverse()); // Reverse so oldest is top
+        if (cancelled) return;
+        setLogs([...res.items].reverse());
         setHasMoreLogs(
           res.paginationData.currentPage < res.paginationData.totalPage,
         );
@@ -105,23 +142,33 @@ function RouteComponent() {
       }
     }
     loadInitialLogs();
+
+    getActiveBots()
+      .then((bots) => {
+        if (cancelled) return;
+        const currentBot = bots.find((bot) => bot.name === botName);
+        setBotStatus(currentBot?.status ?? "OFFLINE");
+      })
+      .catch((err) => {
+        console.error("Failed to load bot status", err);
+      });
+
+    return () => {
+      cancelled = true;
+      if (configRequestTimeoutRef.current) {
+        clearTimeout(configRequestTimeoutRef.current);
+        configRequestTimeoutRef.current = null;
+      }
+      if (configUpdateTimeoutRef.current) {
+        clearTimeout(configUpdateTimeoutRef.current);
+        configUpdateTimeoutRef.current = null;
+      }
+      configRequestIdRef.current = null;
+      configUpdateRequestIdRef.current = null;
+    };
   }, [botName]);
 
-  // Request bot config over WS on mount and connection
-  useEffect(() => {
-    if (isWsConnected) {
-      send("bot:config-request", { botName });
-    }
-  }, [isWsConnected, botName, send]);
-
-  // Re-request config when bot changes status from OFFLINE to online and config is missing
-  useEffect(() => {
-    if (isWsConnected && botStatus !== "OFFLINE" && !config) {
-      send("bot:config-request", { botName });
-    }
-  }, [isWsConnected, botStatus, config, botName, send]);
-
-  // Subscribe to WebSocket events (logs and config sync)
+  // Subscribe to broadcast channels and direct config operation results.
   useEffect(() => {
     // 1. Logs channel
     const logChannel = `bot:logs:${tenantId}:${botName}`;
@@ -140,27 +187,15 @@ function RouteComponent() {
       },
     );
 
-    // 2. Config channel
-    const configChannel = `bot:config:${tenantId}:${botName}`;
-    const unsubConfig = subscribe(
-      configChannel,
-      (data: { config: AppConfig; metadata?: { modules: any[] } }) => {
-        if (data?.config) {
-          setConfig(data.config);
-          setModuleEdits(data.config.modules || []);
-          if (data.metadata?.modules) {
-            setModuleSchemas(data.metadata.modules);
-          }
-          // Also update status if info is present
-          setBotStatus(data.config.connector?.enabled ? "ACTIVE" : "STANDBY");
-        }
-      },
-    );
-
-    // 3. Bot list update to track standby status
+    // 2. Bot list update to track standby status
     const unsubList = subscribe(
       `bot:list-update:${tenantId}`,
-      (data: any[]) => {
+      (
+        data: Array<{
+          name: string;
+          status: "ACTIVE" | "STANDBY" | "OFFLINE";
+        }>,
+      ) => {
         const self = data.find((b) => b.name === botName);
         if (self) {
           setBotStatus(self.status);
@@ -170,19 +205,98 @@ function RouteComponent() {
       },
     );
 
+    const unsubConfigRequestResult = subscribe(
+      "bot:config-request-result",
+      (data: unknown) => {
+        const requestId = configRequestIdRef.current;
+        if (!requestId) return;
+
+        try {
+          const result = decodeConfigResult(data, { botName, requestId });
+          if (!result) return;
+          configRequestIdRef.current = null;
+          if (configRequestTimeoutRef.current) {
+            clearTimeout(configRequestTimeoutRef.current);
+            configRequestTimeoutRef.current = null;
+          }
+          setIsLoadingConfig(false);
+
+          if (result.status === "error") {
+            toast.error(result.message);
+            return;
+          }
+          setConfig(result.config);
+          setModuleEdits(result.config.modules);
+          setConfigMetadata(result.metadata);
+        } catch (error) {
+          configRequestIdRef.current = null;
+          if (configRequestTimeoutRef.current) {
+            clearTimeout(configRequestTimeoutRef.current);
+            configRequestTimeoutRef.current = null;
+          }
+          setIsLoadingConfig(false);
+          console.error("Malformed config request result", error);
+          toast.error("Respons konfigurasi bot tidak valid");
+        }
+      },
+      { serverSubscription: false },
+    );
+
+    const unsubConfigUpdateResult = subscribe(
+      "bot:config-update-result",
+      (data: unknown) => {
+        const requestId = configUpdateRequestIdRef.current;
+        if (!requestId) return;
+
+        try {
+          const result = decodeConfigResult(data, { botName, requestId });
+          if (!result) return;
+          configUpdateRequestIdRef.current = null;
+          if (configUpdateTimeoutRef.current) {
+            clearTimeout(configUpdateTimeoutRef.current);
+            configUpdateTimeoutRef.current = null;
+          }
+          setIsSavingConfig(false);
+
+          if (result.status === "error") {
+            toast.error(result.message);
+            return;
+          }
+          setConfig(result.config);
+          setModuleEdits(result.config.modules);
+          setConfigMetadata(result.metadata);
+          toast.success("Konfigurasi berhasil diterapkan oleh bot");
+        } catch (error) {
+          configUpdateRequestIdRef.current = null;
+          if (configUpdateTimeoutRef.current) {
+            clearTimeout(configUpdateTimeoutRef.current);
+            configUpdateTimeoutRef.current = null;
+          }
+          setIsSavingConfig(false);
+          console.error("Malformed config update result", error);
+          toast.error("Respons hasil penyimpanan konfigurasi tidak valid");
+        }
+      },
+      { serverSubscription: false },
+    );
+
     return () => {
       unsubLogs();
-      unsubConfig();
       unsubList();
+      unsubConfigRequestResult();
+      unsubConfigUpdateResult();
     };
   }, [subscribe, botName, tenantId]);
 
-  // Auto scroll console to bottom
+  const lastLogId = logs.at(-1)?.id;
+
+  // Follow new output inside the terminal without moving the page body.
   useEffect(() => {
-    if (autoScroll && consoleEndRef.current) {
-      consoleEndRef.current.scrollIntoView({ behavior: "smooth" });
+    const viewport = terminalViewportRef.current;
+    if (autoScroll && viewport && lastLogId) {
+      viewport.scrollTo({ top: viewport.scrollHeight, behavior: "auto" });
     }
-  }, [autoScroll]);
+  }, [autoScroll, lastLogId]);
 
   // Load older historical logs
   const handleLoadOlderLogs = async () => {
@@ -191,13 +305,7 @@ function RouteComponent() {
     const nextPage = logsPage + 1;
     try {
       const res = await getBotLogs({ botName, page: nextPage, limit: 50 });
-      const items = (res.items || []).map((l: any, idx: number) => ({
-        id: l.id || String(idx),
-        bot_name: l.bot_name,
-        level: l.level,
-        message: l.message,
-        created_at: l.created_at,
-      }));
+      const items = res.items || [];
       if (items.length > 0) {
         setLogs((prev) => [...items.reverse(), ...prev]);
         setLogsPage(nextPage);
@@ -276,11 +384,15 @@ function RouteComponent() {
       return;
     }
 
-    const schema = moduleSchemas.find((s) => s.module === newModuleType);
-    const initialConfig: any = {};
+    const schema = configMetadata.modules.find(
+      (item) => item.module === newModuleType,
+    );
+    const initialConfig: Record<string, unknown> = {};
     if (schema) {
       for (const field of schema.fields) {
-        initialConfig[field.key] = field.defaultValue;
+        if (!isSecretField(field) && field.defaultValue !== undefined) {
+          initialConfig[field.key] = field.defaultValue;
+        }
       }
     }
 
@@ -318,7 +430,7 @@ function RouteComponent() {
   const handleUpdateModuleConfig = (
     moduleName: string,
     key: string,
-    val: any,
+    val: unknown,
   ) => {
     setModuleEdits((prev) =>
       prev.map((m) => {
@@ -347,14 +459,73 @@ function RouteComponent() {
     );
   };
 
-  const getCustomKeys = (mod: ModuleConfig) => {
-    const defaultKeys = ["name", "module", "loop_interval", "enabled"];
-    return Object.keys(mod).filter((k) => !defaultKeys.includes(k));
+  const getSecretKeys = (mod: ModuleConfig) => {
+    const schemaFields =
+      configMetadata.modules
+        .find(({ module }) => module === mod.module)
+        ?.fields.filter(isSecretField)
+        .map(({ key }) => key) ?? [];
+    const configuredFields =
+      configMetadata.configuredSecrets.find(
+        (entry) => entry.module === mod.module && entry.name === mod.name,
+      )?.fields ?? [];
+    return new Set([...schemaFields, ...configuredFields]);
   };
 
-  const renderSchemaField = (mod: ModuleConfig, field: any) => {
+  const getCustomKeys = (mod: ModuleConfig) => {
+    const defaultKeys = ["name", "module", "loop_interval", "enabled"];
+    const secretKeys = getSecretKeys(mod);
+    return Object.keys(mod).filter(
+      (key) => !defaultKeys.includes(key) && !secretKeys.has(key),
+    );
+  };
+
+  const isConfiguredSecret = (mod: ModuleConfig, key: string) =>
+    configMetadata.configuredSecrets.some(
+      (entry) =>
+        entry.module === mod.module &&
+        entry.name === mod.name &&
+        entry.fields.includes(key),
+    );
+
+  const renderSchemaField = (mod: ModuleConfig, field: FieldSchema) => {
     const key = field.key;
     const value = mod[key];
+    const configured = isConfiguredSecret(mod, key);
+    const secret = isSecretField(field) || configured;
+
+    if (secret) {
+      return (
+        <div key={key} className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Label className="text-[10px] text-muted-foreground">
+              {field.label}
+            </Label>
+            {configured && (
+              <Badge variant="secondary" className="text-[9px]">
+                Terkonfigurasi
+              </Badge>
+            )}
+          </div>
+          <Input
+            type="password"
+            value={value !== undefined ? String(value) : ""}
+            onChange={(event) =>
+              handleUpdateModuleConfig(mod.name, key, event.target.value)
+            }
+            autoComplete="new-password"
+            placeholder={
+              configured
+                ? "Kosongkan untuk mempertahankan secret tersimpan"
+                : field.required
+                  ? "Wajib diisi"
+                  : undefined
+            }
+            className="h-8 text-xs font-mono"
+          />
+        </div>
+      );
+    }
 
     switch (field.type) {
       case "text":
@@ -365,7 +536,7 @@ function RouteComponent() {
               {field.label}
             </Label>
             <Input
-              type={field.type === "password" ? "password" : "text"}
+              type="text"
               value={value !== undefined ? String(value) : ""}
               onChange={(e) =>
                 handleUpdateModuleConfig(mod.name, key, e.target.value)
@@ -449,7 +620,7 @@ function RouteComponent() {
                 <SelectValue placeholder="Pilih..." />
               </SelectTrigger>
               <SelectContent>
-                {(field.options || []).map((opt: any) => (
+                {(field.options || []).map((opt) => (
                   <SelectItem
                     key={opt.value}
                     value={opt.value}
@@ -548,7 +719,7 @@ function RouteComponent() {
                 value={String(val ?? "")}
                 onChange={(e) => {
                   const rawVal = e.target.value;
-                  let parsedVal: any = rawVal;
+                  let parsedVal: unknown = rawVal;
                   if (typeof val === "number") {
                     parsedVal = Number(rawVal);
                   } else if (
@@ -600,7 +771,13 @@ function RouteComponent() {
                 const key = keyEl.value.trim();
                 const val = valEl.value.trim();
                 if (key && val) {
-                  let parsedVal: any = val;
+                  if (getSecretKeys(mod).has(key)) {
+                    toast.warning(
+                      "Field secret hanya dapat diubah melalui input password",
+                    );
+                    return;
+                  }
+                  let parsedVal: unknown = val;
                   if (!Number.isNaN(Number(val))) {
                     parsedVal = Number(val);
                   } else if (val.toLowerCase() === "true") {
@@ -625,32 +802,89 @@ function RouteComponent() {
     );
   };
 
+  const handleLoadConfig = () => {
+    if (isLoadingConfig) return;
+    if (!isWsConnected) {
+      toast.error("WebSocket belum terhubung");
+      return;
+    }
+
+    const requestId = crypto.randomUUID();
+    setIsLoadingConfig(true);
+    configRequestIdRef.current = requestId;
+    if (configRequestTimeoutRef.current) {
+      clearTimeout(configRequestTimeoutRef.current);
+      configRequestTimeoutRef.current = null;
+    }
+    if (!send("bot:config-request", { botName, requestId })) {
+      configRequestIdRef.current = null;
+      setIsLoadingConfig(false);
+      toast.error("Gagal mengirim permintaan konfigurasi");
+      return;
+    }
+    configRequestTimeoutRef.current = setTimeout(() => {
+      if (configRequestIdRef.current !== requestId) return;
+      setIsLoadingConfig(false);
+      configRequestIdRef.current = null;
+      configRequestTimeoutRef.current = null;
+      toast.error("Bot tidak merespons permintaan konfigurasi");
+    }, 10_000);
+  };
+
   // Save Config and Push via WS
   const handleSaveConfig = () => {
-    if (!config) return;
+    if (!config || isSavingConfig) return;
     if (moduleEdits.length === 0) {
       toast.warning("Harus ada minimal satu modul yang terkonfigurasi!");
       return;
     }
 
-    setIsSavingConfig(true);
-    const updatedConfig: AppConfig = {
-      ...config,
-      modules: moduleEdits,
-    };
+    if (!isWsConnected) {
+      toast.error("WebSocket belum terhubung");
+      return;
+    }
 
-    // Send update command via WebSocket
-    send("bot:config-update", {
-      botName,
-      config: updatedConfig,
-    });
-
-    setTimeout(() => {
-      setIsSavingConfig(false);
-      toast.success(
-        "Konfigurasi baru berhasil dikirim dan diterapkan via Hot-Reload!",
+    let updatedConfig: AppConfig;
+    try {
+      updatedConfig = buildSecretSafeConfig(
+        config,
+        moduleEdits,
+        configMetadata,
       );
-    }, 1500);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Konfigurasi secret tidak valid",
+      );
+      return;
+    }
+
+    const requestId = crypto.randomUUID();
+    setIsSavingConfig(true);
+    configUpdateRequestIdRef.current = requestId;
+    if (
+      !send("bot:config-update", {
+        botName,
+        requestId,
+        config: updatedConfig,
+      })
+    ) {
+      configUpdateRequestIdRef.current = null;
+      setIsSavingConfig(false);
+      toast.error("Gagal mengirim pembaruan konfigurasi");
+      return;
+    }
+
+    configUpdateTimeoutRef.current = setTimeout(() => {
+      if (configUpdateRequestIdRef.current !== requestId) return;
+      configUpdateRequestIdRef.current = null;
+      configUpdateTimeoutRef.current = null;
+      setIsSavingConfig(false);
+      toast.error(
+        "Waktu tunggu habis. Hasil penerapan konfigurasi belum diketahui.",
+      );
+    }, 10_000);
   };
 
   const getLogLevelColor = (level: string) => {
@@ -719,7 +953,7 @@ function RouteComponent() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => handleRestart(botName)}
+            onClick={handleRestart}
             disabled={actionLoading.restart || botStatus === "OFFLINE"}
             className="flex-1 sm:flex-none text-xs cursor-pointer h-9 px-4 border-destructive/20 text-destructive hover:bg-destructive/5 hover:border-destructive/40"
           >
@@ -777,18 +1011,18 @@ function RouteComponent() {
               )}
             </div>
 
-            <ScrollArea className="h-[330px] pr-2">
+            <ScrollArea
+              className="h-[330px] pr-2"
+              viewportRef={terminalViewportRef}
+            >
               <div className="space-y-1.5">
                 {logs.length > 0 ? (
                   logs.map((log) => (
                     <div key={log.id} className="leading-relaxed break-all">
                       <span className="text-slate-500 mr-2">
                         [
-                        {
-                          formatDateIdStandard(new Date(log.created_at)).split(
-                            " ",
-                          )[1]
-                        }
+                        {formatDateIdStandard(log.created_at) ||
+                          "waktu tidak tersedia"}
                         ]
                       </span>
                       <span
@@ -804,7 +1038,6 @@ function RouteComponent() {
                     Tidak ada aktivitas log terekam
                   </div>
                 )}
-                <div ref={consoleEndRef} />
               </div>
             </ScrollArea>
           </CardContent>
@@ -818,8 +1051,8 @@ function RouteComponent() {
               Panel Konfigurasi
             </CardTitle>
             <CardDescription className="text-[10px]">
-              Editor GUI modul automasi. Pengaturan sensitif diproteksi
-              (Read-Only).
+              Editor GUI modul automasi. Nilai secret tersimpan tidak pernah
+              ditampilkan.
             </CardDescription>
           </CardHeader>
 
@@ -879,7 +1112,7 @@ function RouteComponent() {
                   {/* Modules List */}
                   <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
                     {moduleEdits.map((mod) => {
-                      const schema = moduleSchemas.find(
+                      const schema = configMetadata.modules.find(
                         (s) => s.module === mod.module,
                       );
 
@@ -950,7 +1183,7 @@ function RouteComponent() {
                           {/* Dynamic Schema-based or Fallback Editor Fields */}
                           <div className="space-y-4 pt-2 border-t border-border/20 mt-1">
                             {schema
-                              ? schema.fields.map((field: any) =>
+                              ? schema.fields.map((field) =>
                                   renderSchemaField(mod, field),
                                 )
                               : renderFallbackEditor(mod)}
@@ -1029,8 +1262,9 @@ function RouteComponent() {
               </>
             ) : (
               <div className="text-center py-20 text-xs text-muted-foreground italic flex flex-col items-center gap-2">
-                <Power className="size-8 text-muted-foreground/40 animate-pulse" />
-                Mengambil konfigurasi bot. Pastikan bot online...
+                <Settings className="size-8 text-muted-foreground/40" />
+                Konfigurasi belum dimuat. Klik tombol Muat Config saat
+                diperlukan.
               </div>
             )}
           </CardContent>
@@ -1039,17 +1273,21 @@ function RouteComponent() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => send("bot:config-request", { botName })}
-              disabled={!isWsConnected}
+              onClick={handleLoadConfig}
+              disabled={!isWsConnected || isLoadingConfig || isSavingConfig}
               className="text-xs cursor-pointer h-9 px-4"
             >
-              {config ? "Reset GUI" : "Ambil Config"}
+              {isLoadingConfig
+                ? "Memuat..."
+                : config
+                  ? "Muat Ulang Config"
+                  : "Muat Config"}
             </Button>
             <Button
               variant="default"
               size="sm"
               onClick={handleSaveConfig}
-              disabled={!config || isSavingConfig}
+              disabled={!config || isSavingConfig || isLoadingConfig}
               className="text-xs cursor-pointer h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/95"
             >
               {isSavingConfig ? (

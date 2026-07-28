@@ -30,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useWebSocket } from "@/hooks/use-websocket";
-import { formatDateIdStandard } from "@/lib/time-converter";
+import { formatTimeIdStandard } from "@/lib/time-converter";
 import { dispatchTask } from "@/services/account.service";
 
 const SearchParamsSchema = z.object({
@@ -74,7 +74,7 @@ function RouteComponent() {
     !!(module && type && payload),
   );
 
-  const logsEndRef = useRef<HTMLDivElement>(null);
+  const terminalRef = useRef<HTMLDivElement>(null);
   const dispatchStarted = useRef(false);
 
   // Dispatch the command once WebSocket is connected to prevent race conditions
@@ -150,12 +150,15 @@ function RouteComponent() {
     return () => unsubscribe();
   }, [commandId, subscribe]);
 
-  // Auto-scroll logs to bottom
+  const lastLogTimestamp = logs.at(-1)?.timestamp;
+
+  // Keep scrolling isolated to the terminal instead of the page body.
   useEffect(() => {
-    if (logsEndRef.current) {
-      logsEndRef.current.scrollIntoView({ behavior: "smooth" });
+    const terminal = terminalRef.current;
+    if (terminal && lastLogTimestamp) {
+      terminal.scrollTo({ top: terminal.scrollHeight, behavior: "auto" });
     }
-  }, []);
+  }, [lastLogTimestamp]);
 
   const handleInputSubmit = (value: any) => {
     // Send response back to WebSocket server
@@ -222,11 +225,14 @@ function RouteComponent() {
               Aliran log langkah-demi-langkah otomatisasi bot.
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-4 bg-slate-950 text-slate-200 font-mono text-[11px] flex-1 min-h-[300px] max-h-[450px] overflow-y-auto rounded-b-xl">
+          <CardContent
+            ref={terminalRef}
+            className="p-4 bg-slate-950 text-slate-200 font-mono text-[11px] flex-1 min-h-[300px] max-h-[450px] overflow-y-auto rounded-b-xl"
+          >
             <div className="space-y-2">
               <div className="text-slate-500 leading-relaxed">
-                [{formatDateIdStandard(new Date()).split(" ")[1]}] [SYSTEM]
-                Memulai pemantauan tugas {commandId}...
+                [{formatTimeIdStandard(new Date())}] [SYSTEM] Memulai pemantauan
+                tugas {commandId}...
               </div>
               {isDispatching && (
                 <div className="flex items-center gap-2 text-slate-500 py-2">
@@ -237,13 +243,7 @@ function RouteComponent() {
               {logs.map((log, idx) => (
                 <div key={idx} className="leading-relaxed break-all">
                   <span className="text-slate-500 mr-2">
-                    [
-                    {
-                      formatDateIdStandard(new Date(log.timestamp)).split(
-                        " ",
-                      )[1]
-                    }
-                    ]
+                    [{formatTimeIdStandard(log.timestamp) || "--:--"}]
                   </span>
                   <span className="text-slate-100">{log.message}</span>
                 </div>
@@ -276,7 +276,6 @@ function RouteComponent() {
                   )}
                 </div>
               )}
-              <div ref={logsEndRef} />
             </div>
           </CardContent>
         </Card>

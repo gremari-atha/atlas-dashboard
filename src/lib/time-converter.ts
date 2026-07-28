@@ -62,6 +62,7 @@ export function formatDateIdStandard(
   if (!date) return "";
 
   const dt = new Date(date);
+  if (Number.isNaN(dt.getTime())) return "";
 
   const tanggal = dt.toLocaleDateString("id-ID", {
     day: "2-digit",
@@ -83,4 +84,20 @@ export function formatDateIdStandard(
     formatted += ` ${waktu} WIB`;
   }
   return formatted;
+}
+
+export function formatTimeIdStandard(date?: Date | string | null): string {
+  if (!date) return "";
+
+  const dt = new Date(date);
+  if (Number.isNaN(dt.getTime())) return "";
+
+  return dt
+    .toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    })
+    .replace(".", ":");
 }
