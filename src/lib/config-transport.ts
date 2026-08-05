@@ -115,9 +115,30 @@ function parseMetadata(value: unknown): ConfigMetadata | null {
     }
     const fields = candidate.fields.map(parseFieldSchema);
     if (fields.some((field) => field === null)) return null;
+    let loops: ModuleSchema["loops"];
+    if (candidate.loops !== undefined) {
+      if (!Array.isArray(candidate.loops)) return null;
+      loops = [];
+      for (const loop of candidate.loops) {
+        if (
+          !isRecord(loop) ||
+          typeof loop.name !== "string" ||
+          typeof loop.label !== "string" ||
+          typeof loop.defaultIntervalMs !== "number"
+        ) {
+          return null;
+        }
+        loops.push({
+          name: loop.name,
+          label: loop.label,
+          defaultIntervalMs: loop.defaultIntervalMs,
+        });
+      }
+    }
     modules.push({
       module: candidate.module,
       fields: fields as FieldSchema[],
+      loops,
     });
   }
 

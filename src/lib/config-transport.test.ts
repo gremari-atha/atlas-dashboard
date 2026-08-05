@@ -10,6 +10,13 @@ const metadata: ConfigMetadata = {
   modules: [
     {
       module: "example",
+      loops: [
+        {
+          name: "discovery",
+          label: "Discovery",
+          defaultIntervalMs: 10_000,
+        },
+      ],
       fields: [
         { key: "username", label: "Username", type: "text" },
         {
@@ -70,6 +77,7 @@ describe("decodeConfigResult", () => {
     if (!result || result.status !== "success") return;
     expect(result.config.api.api_key).toBe("");
     expect(result.config.modules[0]).not.toHaveProperty("password");
+    expect(result.metadata.modules[0].loops).toEqual(metadata.modules[0].loops);
   });
 
   it("ignores results for another request", () => {

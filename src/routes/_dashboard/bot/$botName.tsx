@@ -105,7 +105,6 @@ function RouteComponent() {
   });
   const [newModuleName, setNewModuleName] = useState("");
   const [newModuleType, setNewModuleType] = useState("shopee-order");
-  const [newModuleInterval, setNewModuleInterval] = useState(300);
 
   // Reset bot-specific state and load non-sensitive detail data.
   useEffect(() => {
@@ -399,7 +398,6 @@ function RouteComponent() {
     const newModule: ModuleConfig = {
       name: newModuleName,
       module: newModuleType,
-      loop_interval: newModuleInterval,
       enabled: true,
       ...initialConfig,
     };
@@ -412,10 +410,23 @@ function RouteComponent() {
     setModuleEdits((prev) => prev.filter((m) => m.name !== name));
   };
 
-  // Update a module interval
-  const handleUpdateModuleInterval = (name: string, val: number) => {
+  const handleUpdateModuleInterval = (
+    name: string,
+    loopName: string,
+    val: number,
+  ) => {
     setModuleEdits((prev) =>
-      prev.map((m) => (m.name === name ? { ...m, loop_interval: val } : m)),
+      prev.map((m) =>
+        m.name === name
+          ? {
+              ...m,
+              loop_intervals: {
+                ...(m.loop_intervals ?? {}),
+                [loopName]: val,
+              },
+            }
+          : m,
+      ),
     );
   };
 
@@ -473,7 +484,7 @@ function RouteComponent() {
   };
 
   const getCustomKeys = (mod: ModuleConfig) => {
-    const defaultKeys = ["name", "module", "loop_interval", "enabled"];
+    const defaultKeys = ["name", "module", "loop_intervals", "enabled"];
     const secretKeys = getSecretKeys(mod);
     return Object.keys(mod).filter(
       (key) => !defaultKeys.includes(key) && !secretKeys.has(key),
@@ -876,6 +887,9 @@ function RouteComponent() {
       return;
     }
 
+    const lifecycleTimeout =
+      Math.max(config.app.task_timeout_ms, updatedConfig.app.task_timeout_ms) +
+      60_000;
     configUpdateTimeoutRef.current = setTimeout(() => {
       if (configUpdateRequestIdRef.current !== requestId) return;
       configUpdateRequestIdRef.current = null;
@@ -884,7 +898,7 @@ function RouteComponent() {
       toast.error(
         "Waktu tunggu habis. Hasil penerapan konfigurasi belum diketahui.",
       );
-    }, 10_000);
+    }, lifecycleTimeout);
   };
 
   const getLogLevelColor = (level: string) => {
@@ -1140,24 +1154,35 @@ function RouteComponent() {
                             </Button>
                           </div>
 
-                          {/* Module enabled & interval controls */}
+                          {/* Module enabled & named loop interval controls */}
                           <div className="flex flex-wrap items-center gap-4 py-1.5 px-3 bg-background/40 border border-border/20 rounded-md">
-                            <div className="flex items-center gap-2">
-                              <Label className="text-[10px] text-muted-foreground whitespace-nowrap">
-                                Interval (detik):
-                              </Label>
-                              <Input
-                                type="number"
-                                value={mod.loop_interval || 300}
-                                onChange={(e) =>
-                                  handleUpdateModuleInterval(
-                                    mod.name,
-                                    Number(e.target.value),
-                                  )
-                                }
-                                className="h-7 text-xs font-mono px-2 w-20"
-                              />
-                            </div>
+                            {schema?.loops?.map((loop) => (
+                              <div
+                                key={loop.name}
+                                className="flex items-center gap-2"
+                              >
+                                <Label className="text-[10px] text-muted-foreground whitespace-nowrap">
+                                  {loop.label} (ms):
+                                </Label>
+                                <Input
+                                  type="number"
+                                  min={100}
+                                  max={86_400_000}
+                                  value={
+                                    mod.loop_intervals?.[loop.name] ??
+                                    loop.defaultIntervalMs
+                                  }
+                                  onChange={(e) =>
+                                    handleUpdateModuleInterval(
+                                      mod.name,
+                                      loop.name,
+                                      Number(e.target.value),
+                                    )
+                                  }
+                                  className="h-7 text-xs font-mono px-2 w-24"
+                                />
+                              </div>
+                            ))}
                             <div className="flex items-center gap-1.5">
                               <input
                                 type="checkbox"
@@ -1235,20 +1260,7 @@ function RouteComponent() {
                         </Select>
                       </div>
                     </div>
-                    <div className="flex justify-between items-center gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Label className="text-[9px] text-muted-foreground whitespace-nowrap">
-                          Interval:
-                        </Label>
-                        <Input
-                          type="number"
-                          value={newModuleInterval}
-                          onChange={(e) =>
-                            setNewModuleInterval(Number(e.target.value))
-                          }
-                          className="h-7 text-xs font-mono w-20 px-2"
-                        />
-                      </div>
+                    <div className="flex justify-end items-center gap-2">
                       <Button
                         size="sm"
                         onClick={handleAddModule}

@@ -4,9 +4,11 @@ export interface AppConfig {
     max_concurrent_tasks: number;
     task_timeout_ms: number;
     headless?: boolean;
-    default_loop_interval?: number;
     api_url: string;
     browser_recycle_interval_minutes?: number;
+    vacuum_enabled?: boolean;
+    vacuum_time?: string;
+    vacuum_timezone?: string;
     circuit_breaker_threshold?: number;
     circuit_breaker_reset_ms?: number;
   };
@@ -25,7 +27,7 @@ export interface AppConfig {
 export interface ModuleConfig {
   module: string;
   name: string;
-  loop_interval?: number;
+  loop_intervals?: Record<string, number>;
   enabled?: boolean;
   [key: string]: unknown;
 }
@@ -52,6 +54,11 @@ export interface FieldSchema {
 export interface ModuleSchema {
   module: string;
   fields: FieldSchema[];
+  loops?: Array<{
+    name: string;
+    label: string;
+    defaultIntervalMs: number;
+  }>;
 }
 
 export interface ConfiguredSecrets {
