@@ -99,6 +99,17 @@ export async function parseApiResponse(response: Response) {
   return { message: (await response.text()) || response.statusText };
 }
 
+export function getApiErrorMessage(
+  payload: unknown,
+  fallback = "Request failed",
+): string {
+  if (!payload || typeof payload !== "object") return fallback;
+  const data = payload as { error?: unknown; message?: unknown };
+  const value = data.error ?? data.message;
+  if (Array.isArray(value)) return String(value[0] ?? fallback);
+  return typeof value === "string" && value ? value : fallback;
+}
+
 export interface GoPaginatedResponse<T> {
   data: Array<T>;
   meta: {

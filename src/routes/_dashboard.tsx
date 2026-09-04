@@ -17,6 +17,7 @@ import {
   Moon,
   Package,
   Receipt,
+  ShieldCheck,
   Sun,
   User,
 } from "lucide-react";
@@ -82,6 +83,7 @@ const navGroups = [
       { title: "BOT", url: "/bot", icon: Bot },
       { title: "Email Subject", url: "/email-subject", icon: Mail },
       { title: "Email Message", url: "/email-message", icon: Mails },
+      { title: "OTP", url: "/otp", icon: ShieldCheck },
     ],
   },
 ];
