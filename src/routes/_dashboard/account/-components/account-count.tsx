@@ -16,9 +16,9 @@ export function PagesAccountIndexCount({
 }) {
   const { data: countAccounts, isLoading: isFetchCountAccountsLoading } =
     useQuery({
-      queryKey: ["countAccount", accountCountFilter?.product_variant_id],
+      queryKey: ["countAccount", accountCountFilter],
       queryFn: ({ signal }) =>
-        countStatusAccount(accountCountFilter?.product_variant_id, signal),
+        countStatusAccount({ ...accountCountFilter, signal }),
     });
 
   if (isFetchCountAccountsLoading) {

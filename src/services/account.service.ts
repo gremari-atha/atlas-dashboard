@@ -480,16 +480,22 @@ export const deleteAccountProfile = async (
   }
 };
 
-export const countStatusAccount = async (
-  productVariantId?: string,
-  signal?: AbortSignal,
-): Promise<CountStatusAccount> => {
-  const response = await apiFetch(
-    "/account/count",
-    productVariantId
-      ? { product_variant_id: productVariantId, signal }
-      : { signal },
-  );
+export interface CountStatusAccountParams {
+  product_id?: string;
+  product_variant_id?: string;
+  signal?: AbortSignal;
+}
+
+export const countStatusAccount = async ({
+  product_id,
+  product_variant_id,
+  signal,
+}: CountStatusAccountParams = {}): Promise<CountStatusAccount> => {
+  const response = await apiFetch("/account/count", {
+    product_id,
+    product_variant_id,
+    signal,
+  });
   if (!response.ok) {
     const errorData = await response.json();
     const errorMessage = Array.isArray(errorData.message)

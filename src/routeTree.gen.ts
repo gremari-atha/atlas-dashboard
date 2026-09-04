@@ -15,7 +15,6 @@ import { Route as DashboardIndexRouteImport } from './routes/_dashboard/index'
 import { Route as DashboardTransactionIndexRouteImport } from './routes/_dashboard/transaction/index'
 import { Route as DashboardProductIndexRouteImport } from './routes/_dashboard/product/index'
 import { Route as DashboardPlatformProductIndexRouteImport } from './routes/_dashboard/platform-product/index'
-import { Route as DashboardLogsIndexRouteImport } from './routes/_dashboard/logs/index'
 import { Route as DashboardExpenseIndexRouteImport } from './routes/_dashboard/expense/index'
 import { Route as DashboardEmailIndexRouteImport } from './routes/_dashboard/email/index'
 import { Route as DashboardEmailSubjectIndexRouteImport } from './routes/_dashboard/email-subject/index'
@@ -67,11 +66,6 @@ const DashboardPlatformProductIndexRoute =
     path: '/platform-product/',
     getParentRoute: () => DashboardRoute,
   } as any)
-const DashboardLogsIndexRoute = DashboardLogsIndexRouteImport.update({
-  id: '/logs/',
-  path: '/logs/',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardExpenseIndexRoute = DashboardExpenseIndexRouteImport.update({
   id: '/expense/',
   path: '/expense/',
@@ -196,7 +190,6 @@ export interface FileRoutesByFullPath {
   '/email-subject/': typeof DashboardEmailSubjectIndexRoute
   '/email/': typeof DashboardEmailIndexRoute
   '/expense/': typeof DashboardExpenseIndexRoute
-  '/logs/': typeof DashboardLogsIndexRoute
   '/platform-product/': typeof DashboardPlatformProductIndexRoute
   '/product/': typeof DashboardProductIndexRoute
   '/transaction/': typeof DashboardTransactionIndexRoute
@@ -223,7 +216,6 @@ export interface FileRoutesByTo {
   '/email-subject': typeof DashboardEmailSubjectIndexRoute
   '/email': typeof DashboardEmailIndexRoute
   '/expense': typeof DashboardExpenseIndexRoute
-  '/logs': typeof DashboardLogsIndexRoute
   '/platform-product': typeof DashboardPlatformProductIndexRoute
   '/product': typeof DashboardProductIndexRoute
   '/transaction': typeof DashboardTransactionIndexRoute
@@ -252,7 +244,6 @@ export interface FileRoutesById {
   '/_dashboard/email-subject/': typeof DashboardEmailSubjectIndexRoute
   '/_dashboard/email/': typeof DashboardEmailIndexRoute
   '/_dashboard/expense/': typeof DashboardExpenseIndexRoute
-  '/_dashboard/logs/': typeof DashboardLogsIndexRoute
   '/_dashboard/platform-product/': typeof DashboardPlatformProductIndexRoute
   '/_dashboard/product/': typeof DashboardProductIndexRoute
   '/_dashboard/transaction/': typeof DashboardTransactionIndexRoute
@@ -281,7 +272,6 @@ export interface FileRouteTypes {
     | '/email-subject/'
     | '/email/'
     | '/expense/'
-    | '/logs/'
     | '/platform-product/'
     | '/product/'
     | '/transaction/'
@@ -308,7 +298,6 @@ export interface FileRouteTypes {
     | '/email-subject'
     | '/email'
     | '/expense'
-    | '/logs'
     | '/platform-product'
     | '/product'
     | '/transaction'
@@ -336,7 +325,6 @@ export interface FileRouteTypes {
     | '/_dashboard/email-subject/'
     | '/_dashboard/email/'
     | '/_dashboard/expense/'
-    | '/_dashboard/logs/'
     | '/_dashboard/platform-product/'
     | '/_dashboard/product/'
     | '/_dashboard/transaction/'
@@ -390,13 +378,6 @@ declare module '@tanstack/react-router' {
       path: '/platform-product'
       fullPath: '/platform-product/'
       preLoaderRoute: typeof DashboardPlatformProductIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/logs/': {
-      id: '/_dashboard/logs/'
-      path: '/logs'
-      fullPath: '/logs/'
-      preLoaderRoute: typeof DashboardLogsIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/expense/': {
@@ -555,7 +536,6 @@ interface DashboardRouteChildren {
   DashboardEmailSubjectIndexRoute: typeof DashboardEmailSubjectIndexRoute
   DashboardEmailIndexRoute: typeof DashboardEmailIndexRoute
   DashboardExpenseIndexRoute: typeof DashboardExpenseIndexRoute
-  DashboardLogsIndexRoute: typeof DashboardLogsIndexRoute
   DashboardPlatformProductIndexRoute: typeof DashboardPlatformProductIndexRoute
   DashboardProductIndexRoute: typeof DashboardProductIndexRoute
   DashboardTransactionIndexRoute: typeof DashboardTransactionIndexRoute
@@ -582,7 +562,6 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardEmailSubjectIndexRoute: DashboardEmailSubjectIndexRoute,
   DashboardEmailIndexRoute: DashboardEmailIndexRoute,
   DashboardExpenseIndexRoute: DashboardExpenseIndexRoute,
-  DashboardLogsIndexRoute: DashboardLogsIndexRoute,
   DashboardPlatformProductIndexRoute: DashboardPlatformProductIndexRoute,
   DashboardProductIndexRoute: DashboardProductIndexRoute,
   DashboardTransactionIndexRoute: DashboardTransactionIndexRoute,

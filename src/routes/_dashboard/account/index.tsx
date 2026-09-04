@@ -212,6 +212,7 @@ function RouteComponent() {
 
       <PagesAccountIndexCount
         accountCountFilter={{
+          product_id: searchParam.product_id,
           product_variant_id: searchParam.product_variant_id,
         }}
       />

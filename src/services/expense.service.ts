@@ -21,11 +21,16 @@ export type GetExpenseParams = z.infer<typeof GetExpensesParamsSchema>;
 
 export interface Expense {
   id: string;
-  amount: string;
+  amount: number;
   note?: string;
   subject_id?: string;
   type: string;
   created_at: Date;
+  account: {
+    email: string;
+    product_name: string;
+    product_variant_name: string;
+  } | null;
 }
 
 export interface CreateExpensePayload {

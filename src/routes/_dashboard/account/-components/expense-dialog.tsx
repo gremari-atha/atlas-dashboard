@@ -182,7 +182,7 @@ export function PagesAccountIndexDialogExpense({
                       >
                         <div className="flex flex-col">
                           <p className="font-bold">
-                            {formatRupiah(Number.parseInt(expense.amount, 10))}
+                            {formatRupiah(expense.amount)}
                           </p>
                           <p className="text-muted-foreground">
                             {expense.note || "-"}

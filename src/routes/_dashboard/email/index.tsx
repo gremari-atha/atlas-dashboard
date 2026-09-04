@@ -121,11 +121,18 @@ function RouteComponent() {
     email: searchParam.email ?? "",
   });
   const [searchValue, setSearchValue] = useState(searchParam.email ?? "");
-  const [sort, setSort] = useState<string>(
+  const requestedSort =
     searchParam.order_by && searchParam.order_direction
       ? `${searchParam.order_by}:${searchParam.order_direction}`
-      : "default",
-  );
+      : "created_at:desc";
+  const sort = new Set([
+    "created_at:desc",
+    "created_at:asc",
+    "email:asc",
+    "email:desc",
+  ]).has(requestedSort)
+    ? requestedSort
+    : "created_at:desc";
   const [pendingDisconnectIds, setPendingDisconnectIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -143,6 +150,8 @@ function RouteComponent() {
     setFilter({ email: searchParam.email ?? "" });
   }, [searchParam.email]);
 
+  // Reset transient row actions whenever the URL-controlled list changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: URL values intentionally trigger this reset.
   useEffect(() => {
     setPendingDisconnectIds(new Set());
     setPendingHealthCheckIds(new Set());
@@ -524,9 +533,7 @@ function RouteComponent() {
   }, 500);
 
   const handleSortChange = (value: string) => {
-    setSort(value);
-    const [orderBy, orderDirection] =
-      value === "default" ? [undefined, undefined] : value.split(":");
+    const [orderBy, orderDirection] = value.split(":");
     navigate({
       search: (prev) => ({
         ...prev,
@@ -594,8 +601,11 @@ function RouteComponent() {
               <SelectValue placeholder="Urutan" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="default" className="text-xs">
-                Default
+              <SelectItem value="created_at:desc" className="text-xs">
+                Terbaru
+              </SelectItem>
+              <SelectItem value="created_at:asc" className="text-xs">
+                Terlama
               </SelectItem>
               <SelectItem value="email:asc" className="text-xs">
                 Email A-Z

@@ -8,7 +8,6 @@ import {
 import {
   Blocks,
   Bot,
-  FileText,
   HandCoins,
   House,
   LogOut,
@@ -71,7 +70,7 @@ const navGroups = [
     items: [
       { title: "Transaksi", url: "/transaction", icon: Receipt },
       {
-        title: "Pengeluaran Global",
+        title: "Pengeluaran",
         url: "/expense",
         icon: HandCoins,
       },
@@ -81,7 +80,6 @@ const navGroups = [
     title: "System",
     items: [
       { title: "BOT", url: "/bot", icon: Bot },
-      { title: "Logs", url: "/logs", icon: FileText },
       { title: "Email Subject", url: "/email-subject", icon: Mail },
       { title: "Email Message", url: "/email-message", icon: Mails },
     ],

@@ -83,11 +83,18 @@ function RouteComponent() {
   const [filter, setFilter] = useState<ProductFilter>({
     name: searchParam.name ?? "",
   });
-  const [sort, setSort] = useState<string>(
-    !!searchParam.order_by && !!searchParam.order_direction
+  const requestedSort =
+    searchParam.order_by && searchParam.order_direction
       ? `${searchParam.order_by}:${searchParam.order_direction}`
-      : "default",
-  );
+      : "created_at:desc";
+  const sort = new Set([
+    "created_at:desc",
+    "created_at:asc",
+    "name:asc",
+    "name:desc",
+  ]).has(requestedSort)
+    ? requestedSort
+    : "created_at:desc";
 
   const [dialogProductEditOpen, setDialogProductEditOpen] =
     useState<boolean>(false);
@@ -288,10 +295,7 @@ function RouteComponent() {
   }, 500);
 
   const handleSortChange = (value: string) => {
-    setSort(value);
-
-    const [orderBy, orderDirection] =
-      value === "default" ? [undefined, undefined] : value.split(":");
+    const [orderBy, orderDirection] = value.split(":");
     navigate({
       search: (prev) => ({
         ...prev,
@@ -347,12 +351,13 @@ function RouteComponent() {
           </div>
           <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
             <ArrowUpDown className="size-4 text-muted-foreground hidden md:inline" />
-            <Select defaultValue={sort} onValueChange={handleSortChange}>
+            <Select value={sort} onValueChange={handleSortChange}>
               <SelectTrigger className="w-full md:w-44 bg-background/50">
                 <SelectValue placeholder="Urutkan" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="default">Default</SelectItem>
+                <SelectItem value="created_at:desc">Terbaru</SelectItem>
+                <SelectItem value="created_at:asc">Terlama</SelectItem>
                 <SelectItem value="name:asc">Nama A-Z</SelectItem>
                 <SelectItem value="name:desc">Nama Z-A</SelectItem>
               </SelectContent>

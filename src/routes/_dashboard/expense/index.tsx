@@ -1,10 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Calendar, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowUpDown, Calendar, FileText, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { NoData } from "@/components/custom/no-data";
 import { Pagination } from "@/components/custom/pagination";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -23,11 +31,24 @@ import {
   GetExpensesParamsSchema,
   getAllExpense,
 } from "@/services/expense.service";
+import type { OrderByDirection } from "@/types/order-by.type";
 
 export const Route = createFileRoute("/_dashboard/expense/")({
   component: RouteComponent,
-  validateSearch: GetExpensesParamsSchema,
+  validateSearch: GetExpensesParamsSchema.transform(
+    ({ subject_id: _subjectId, ...search }) => ({
+      ...search,
+      type: search.type === "global" ? "global" : undefined,
+    }),
+  ),
 });
+
+const expenseSorts = new Set([
+  "created_at:desc",
+  "created_at:asc",
+  "amount:desc",
+  "amount:asc",
+]);
 
 function RouteComponent() {
   const searchParam = Route.useSearch();
@@ -35,15 +56,18 @@ function RouteComponent() {
   const queryClient = useQueryClient();
   const { showAlertDialog, hideAlertDialog } = useGlobalAlertDialog();
 
-  // Force type = global in query
-  const querySearchParam = {
-    ...searchParam,
-    type: "global",
-  };
+  const source = searchParam.type === "global" ? "global" : "all";
+  const requestedSort =
+    searchParam.order_by && searchParam.order_direction
+      ? `${searchParam.order_by}:${searchParam.order_direction}`
+      : "created_at:desc";
+  const sort = expenseSorts.has(requestedSort)
+    ? requestedSort
+    : "created_at:desc";
 
   const { data: expenses, isLoading: isFetchExpensesLoading } = useQuery({
-    queryKey: ["expense", querySearchParam],
-    queryFn: ({ signal }) => getAllExpense({ ...querySearchParam, signal }),
+    queryKey: ["expense", searchParam],
+    queryFn: ({ signal }) => getAllExpense({ ...searchParam, signal }),
   });
 
   const deleteMutation = useMutation({
@@ -69,7 +93,7 @@ function RouteComponent() {
         <>
           Aksi tidak dapat dibatalkan. Ini akan menghapus pengeluaran sebesar{" "}
           <span className="font-bold text-foreground">
-            {formatRupiah(Number.parseInt(expense.amount, 10))}
+            {formatRupiah(expense.amount)}
           </span>{" "}
           secara permanen.
         </>
@@ -90,16 +114,45 @@ function RouteComponent() {
     });
   };
 
+  const handleSourceChange = (value: string) => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        type: value === "global" ? "global" : undefined,
+        page: 1,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleSortChange = (value: string) => {
+    const [orderBy, orderDirection] = value.split(":");
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        order_by: orderBy,
+        order_direction: orderDirection as OrderByDirection,
+        page: 1,
+      }),
+      replace: true,
+    });
+  };
+
+  const getAccountLabel = (expense: Expense) => {
+    if (expense.type === "global") return "Global";
+    if (!expense.account) return "Akun tidak tersedia";
+    return `${expense.account.email} (${expense.account.product_name} ${expense.account.product_variant_name})`;
+  };
+
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
       <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Pengeluaran Global
+            Pengeluaran
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola data pengeluaran operasional umum atau global yang tidak
-            terikat pada akun sewa tertentu.
+            Kelola pengeluaran global dan pengeluaran yang terikat pada akun.
           </p>
         </div>
         <Button asChild className="shadow-sm">
@@ -110,10 +163,39 @@ function RouteComponent() {
         </Button>
       </div>
 
+      <Card className="border-border/40 shadow-sm bg-card/60 backdrop-blur-md">
+        <CardContent className="p-4 flex flex-col sm:flex-row justify-end items-center gap-4">
+          <Select value={source} onValueChange={handleSourceChange}>
+            <SelectTrigger className="w-full sm:w-44 bg-background/50">
+              <SelectValue placeholder="Sumber" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua</SelectItem>
+              <SelectItem value="global">Global Only</SelectItem>
+            </SelectContent>
+          </Select>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <ArrowUpDown className="size-4 text-muted-foreground hidden sm:inline" />
+            <Select value={sort} onValueChange={handleSortChange}>
+              <SelectTrigger className="w-full sm:w-44 bg-background/50">
+                <SelectValue placeholder="Urutkan" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="created_at:desc">Terbaru</SelectItem>
+                <SelectItem value="created_at:asc">Terlama</SelectItem>
+                <SelectItem value="amount:desc">Termahal</SelectItem>
+                <SelectItem value="amount:asc">Termurah</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="rounded-xl border border-border/40 shadow-sm bg-card/60 backdrop-blur-md overflow-hidden">
         {isFetchExpensesLoading ? (
           <div className="p-8 space-y-4">
             <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
           </div>
@@ -127,6 +209,9 @@ function RouteComponent() {
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wider">
                     Jumlah
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wider">
+                    Akun
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wider">
                     Catatan
@@ -149,7 +234,10 @@ function RouteComponent() {
                       </div>
                     </TableCell>
                     <TableCell className="text-xs font-bold text-destructive">
-                      {formatRupiah(Number.parseInt(expense.amount, 10))}
+                      {formatRupiah(expense.amount)}
+                    </TableCell>
+                    <TableCell className="text-xs font-medium text-foreground">
+                      {getAccountLabel(expense)}
                     </TableCell>
                     <TableCell
                       className="text-xs text-muted-foreground max-w-md truncate"
@@ -178,7 +266,7 @@ function RouteComponent() {
           </div>
         ) : (
           <div className="py-12">
-            <NoData>Belum ada pengeluaran global yang dicatat</NoData>
+            <NoData>Belum ada pengeluaran yang dicatat</NoData>
           </div>
         )}
       </div>
