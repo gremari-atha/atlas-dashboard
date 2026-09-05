@@ -40,45 +40,40 @@ export function OtpCard({
     : null;
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="flex-row items-start justify-between gap-3">
+      <CardHeader className="flex items-center justify-start gap-3">
+        <Checkbox
+          checked={selected}
+          disabled={selectionDisabled && !selected}
+          onCheckedChange={(value) => onSelect(value === true)}
+        />
         <div className="min-w-0">
           <CardTitle className="truncate text-base">{otp.label}</CardTitle>
           <p className="truncate text-xs text-muted-foreground">
             {otp.issuer || "Tanpa issuer"}
           </p>
         </div>
-        <Checkbox
-          checked={selected}
-          disabled={selectionDisabled && !selected}
-          onCheckedChange={(value) => onSelect(value === true)}
-        />
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            className="font-mono text-3xl font-bold tracking-[0.18em]"
-            onClick={onCopy}
-            aria-label={`Salin kode untuk ${otp.label}`}
-          >
+        <button type="button" onClick={onCopy} className="flex flex-col items-center justify-center gap-1" aria-label={`Salin kode untuk ${otp.label}`}>
+          <span className="text-primary text-3xl font-bold tracking-[0.18em]">
             {code}
-          </button>
-          <Badge variant="secondary">{otp.otp_type}</Badge>
-        </div>
-        <div className="flex justify-between text-xs text-muted-foreground">
-          <span aria-live="polite">
-            {otp.account
-              ? `${otp.account.label || "Akun"}${otp.account.email ? ` - ${otp.account.email}` : ""}`
-              : "Tidak tertaut"}
           </span>
           <span>
             {otp.otp_type === "hotp"
               ? `Counter ${otp.counter ?? 0}`
               : `${seconds ?? 0} dtk`}
           </span>
+        </button>
+        <div className="flex justify-between text-xs text-muted-foreground">
+          <span aria-live="polite">
+            {otp.account
+              ? `${otp.account.label || "Akun"}${otp.account.email ? ` - ${otp.account.email}` : ""}`
+              : "Tidak tertaut"}
+          </span>
+          <Badge variant="secondary">{otp.otp_type}</Badge>
         </div>
       </CardContent>
-      <CardFooter className="grid grid-cols-4 gap-2">
+      <CardFooter className="flex justify-around items-center gap-2">
         <Button
           variant="outline"
           size="icon"

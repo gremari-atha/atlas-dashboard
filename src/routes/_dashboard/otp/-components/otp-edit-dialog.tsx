@@ -38,6 +38,8 @@ export function OtpEditDialog({
           id: otp.account.id,
           label: otp.account.label,
           email: otp.account.email,
+          productName: otp.account.product_name,
+          variantName: otp.account.variant_name,
         }
       : null,
   });
@@ -60,7 +62,7 @@ export function OtpEditDialog({
   };
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Ubah OTP</DialogTitle>
         </DialogHeader>

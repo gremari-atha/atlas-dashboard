@@ -90,18 +90,19 @@ export function OtpCreateDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={close}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[90vh] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Tambah OTP</DialogTitle>
           </DialogHeader>
           {mode === "input" ? (
-            <div className="flex flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               <Textarea
                 aria-label="Provisioning URI atau payload impor"
                 value={uri}
                 onChange={(e) => setUri(e.target.value)}
                 placeholder="Tempel provisioning URI atau payload impor..."
                 rows={5}
+                className="max-h-64 min-w-0 max-w-full resize-y overflow-auto break-all [field-sizing:fixed]"
               />
               <div className="grid gap-2 sm:grid-cols-2">
                 <Button type="button" onClick={() => void decode(uri)}>

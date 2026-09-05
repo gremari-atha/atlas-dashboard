@@ -156,7 +156,7 @@ function OtpPage() {
           </Button>
         </div>
       </header>
-      <div className="grid gap-3 rounded-xl border bg-card/40 p-4 sm:grid-cols-[1fr_180px]">
+      <div className="grid gap-3 rounded-xl border bg-card/40 p-4 sm:grid-cols-[1fr_auto]">
         <Input
           aria-label="Cari OTP"
           defaultValue={search.search}

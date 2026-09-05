@@ -54,7 +54,7 @@ export function OtpForm({
     onChange({ ...value, [key]: next });
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         const common = {
@@ -191,7 +191,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       <Label>{label}</Label>
       {children}
     </div>

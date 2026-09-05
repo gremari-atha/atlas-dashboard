@@ -75,7 +75,7 @@ export function OtpBatchExportDialog({
   const text = values.join("\n");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Ekspor {items.length} OTP</DialogTitle>
         </DialogHeader>
@@ -110,12 +110,13 @@ export function OtpBatchExportDialog({
         )}
         {values.length ? (
           format === "otpauth_text" ? (
-            <div className="flex flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-3">
               <Textarea
                 aria-label="URI OTPAuth yang diekspor"
                 readOnly
                 value={text}
                 rows={10}
+                className="max-h-80 min-w-0 max-w-full resize-y overflow-auto whitespace-pre [field-sizing:fixed]"
               />
               <div className="grid gap-2 sm:grid-cols-2">
                 <Button
@@ -147,7 +148,12 @@ export function OtpBatchExportDialog({
                   <p className="text-sm font-medium">
                     QR {index + 1} dari {values.length}
                   </p>
-                  <QRCodeSVG value={value} size={240} level="M" />
+                  <QRCodeSVG
+                    className="h-auto max-w-full"
+                    value={value}
+                    size={240}
+                    level="M"
+                  />
                 </div>
               ))}
             </div>

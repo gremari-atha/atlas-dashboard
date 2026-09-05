@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getApiErrorMessage } from "@/lib/api-client";
-import { exportOtps, getOtps } from "./otp.service";
+import { exportOtps, getOtps, updateOtp } from "./otp.service";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -42,6 +42,26 @@ describe("OTP service", () => {
     expect(JSON.parse(String(init.body))).toEqual({
       otp_ids: [91, 92],
       format: "otpauth_text",
+    });
+  });
+
+  it("sends account IDs as strings and null", async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({}), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await updateOtp("91", { account_id: "9007199254740993" });
+    await updateOtp("91", { account_id: null });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      account_id: "9007199254740993",
+    });
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({
+      account_id: null,
     });
   });
 });

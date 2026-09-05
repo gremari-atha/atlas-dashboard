@@ -13,7 +13,13 @@ const otp: OtpItem = {
   digits: 6,
   period: 30,
   current_code: "123456",
-  account: { id: "12", label: "Primary" },
+  account: {
+    id: "12",
+    label: "Primary",
+    email: "atlas@example.com",
+    product_name: "Netflix",
+    variant_name: "Premium",
+  },
   created_at: "2026-09-05T00:00:00Z",
   updated_at: "2026-09-05T00:00:00Z",
 };
@@ -50,5 +56,19 @@ describe("OTP helpers", () => {
         account: null,
       }),
     ).toMatchObject({ account_id: null });
+  });
+
+  it("serializes a replacement account as a string ID", () => {
+    expect(
+      buildOtpUpdatePayload(otp, {
+        issuer: "Atlas",
+        label: "Atlas",
+        algorithm: "sha1",
+        digits: 6,
+        period: 30,
+        secret: "",
+        account: { id: "9007199254740993" },
+      }),
+    ).toMatchObject({ account_id: "9007199254740993" });
   });
 });

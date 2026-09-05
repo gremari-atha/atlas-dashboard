@@ -49,14 +49,24 @@ export function OtpExportDialog({
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="min-w-0 max-w-[calc(100vw-2rem)]">
         <DialogHeader>
           <DialogTitle>Ekspor {otp.label}</DialogTitle>
         </DialogHeader>
         {uri ? (
-          <div className="flex flex-col items-center gap-4">
-            <QRCodeSVG value={uri} size={256} level="M" />
-            <Textarea aria-label="URI OTPAuth" readOnly value={uri} />
+          <div className="flex min-w-0 flex-col items-center gap-4">
+            <QRCodeSVG
+              className="h-auto max-w-full"
+              value={uri}
+              size={256}
+              level="M"
+            />
+            <Textarea
+              aria-label="URI OTPAuth"
+              readOnly
+              value={uri}
+              className="max-h-40 min-w-0 max-w-full resize-y overflow-auto whitespace-pre [field-sizing:fixed]"
+            />
             <div className="grid w-full gap-2 sm:grid-cols-2">
               <Button
                 onClick={() =>

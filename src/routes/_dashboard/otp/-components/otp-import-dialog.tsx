@@ -100,7 +100,7 @@ export function OtpImportDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={close}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[90vh] min-w-0 max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Impor OTP</DialogTitle>
           </DialogHeader>
@@ -132,7 +132,7 @@ export function OtpImportDialog({
               </Button>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               <Textarea
                 aria-label="Payload impor OTP"
                 value={text}
@@ -142,6 +142,7 @@ export function OtpImportDialog({
                 }}
                 rows={9}
                 placeholder="Tempel JSON, OTPAuth text, atau Google migration payload..."
+                className="max-h-80 min-w-0 max-w-full resize-y overflow-auto break-all [field-sizing:fixed]"
               />
               <OtpQrInput
                 onDecoded={addPayload}

@@ -14,6 +14,8 @@ export interface OtpAccount {
   id: string;
   label?: string | null;
   email?: string | null;
+  product_name?: string | null;
+  variant_name?: string | null;
 }
 export interface OtpItem {
   id: string;
