@@ -118,9 +118,9 @@ function OtpPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold">OTP Vault</h1>
+          <h1 className="text-2xl font-bold">2FA OTP Vault</h1>
           <p className="text-xs text-muted-foreground">
-            Kode selalu terlihat dan mengikuti waktu server.
+            OTP untuk akun yang perlu 2FA dengan Authentication App
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex">

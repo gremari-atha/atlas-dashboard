@@ -65,12 +65,18 @@ export function OtpCard({
           </span>
         </button>
         <div className="flex justify-between text-xs text-muted-foreground">
-          <span aria-live="polite">
-            {otp.account
-              ? `${otp.account.label || "Akun"}${otp.account.email ? ` - ${otp.account.email}` : ""}`
-              : "Tidak tertaut"}
-          </span>
-          <Badge variant="secondary">{otp.otp_type}</Badge>
+          <div>
+            {otp.account ? (
+              <>
+                <p>{otp.account.email ? `${otp.account.email}` : 'Email tidak terdeteksi'}</p>
+                <p>{otp.account.product_name ? `${otp.account.product_name}` : '[produk tidak terdeteksi]'} {otp.account.variant_name ? `${otp.account.variant_name}` : '[varian tidak terdeteksi]'}</p>
+              </>
+            ):(
+              <p>Tidak tertaut pada akun</p>
+            )}
+
+          </div>
+          <Badge variant="secondary">{otp.otp_type.toUpperCase()}</Badge>
         </div>
       </CardContent>
       <CardFooter className="flex justify-around items-center gap-2">
