@@ -1,10 +1,12 @@
 import { Plus, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { FieldGroup } from "@/components/ui/field";
 import { useAppForm } from "@/hooks/form.hook";
 import type { TimeUnit } from "@/lib/time-converter";
 import { convertTimeUnit } from "@/lib/time-converter";
 import type { Product } from "@/services/product.service";
+import { AccountFillMethodField } from "./common/fields/account-fill-method-field";
 import { DurationFieldGroup } from "./common/fields/duration-field-group";
 import { ProductVariantFormSchema } from "./common/schemas/product-variant-form.schema";
 
@@ -25,6 +27,7 @@ function getInitialData(data?: Product): ProductFormSubmitData {
         {
           name: "",
           base_price: "",
+          account_fill_method: "fill-first",
           cooldown: "",
           cooldown_unit: "millisecond",
           duration: "",
@@ -40,6 +43,7 @@ function getInitialData(data?: Product): ProductFormSubmitData {
   const variants = data.variants.map((v) => {
     return {
       name: v.name,
+      account_fill_method: v.account_fill_method ?? "fill-first",
       base_price: v.base_price?.toString() || "",
       duration: v.duration.toString(),
       duration_unit: (v.duration_unit as TimeUnit) || "millisecond",
@@ -90,6 +94,7 @@ export function ProductForm({
         );
         return {
           name: v.name,
+          account_fill_method: v.account_fill_method,
           duration: duration.toString(),
           duration_unit: "millisecond" as TimeUnit,
           interval: interval.toString(),
@@ -113,7 +118,7 @@ export function ProductForm({
           form.handleSubmit();
         }}
       >
-        <div className="flex flex-col gap-6">
+        <FieldGroup className="gap-6">
           <form.AppField name="name">
             {(field) => (
               <field.TextField
@@ -170,6 +175,12 @@ export function ProductForm({
                         )}
                       </form.AppField>
 
+                      <form.AppField
+                        name={`variants[${i}].account_fill_method`}
+                      >
+                        {() => <AccountFillMethodField />}
+                      </form.AppField>
+
                       <DurationFieldGroup
                         form={form}
                         fields={{
@@ -222,6 +233,7 @@ export function ProductForm({
                     field.pushValue({
                       name: "",
                       base_price: "",
+                      account_fill_method: "fill-first",
                       duration: "",
                       duration_unit: "millisecond",
                       interval: "",
@@ -244,7 +256,7 @@ export function ProductForm({
             isPending={isPending}
             label={submitButtonText}
           />
-        </div>
+        </FieldGroup>
       </form>
     </form.AppForm>
   );

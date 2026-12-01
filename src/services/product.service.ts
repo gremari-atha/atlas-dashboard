@@ -5,6 +5,7 @@ import {
   parseApiResponse,
 } from "@/lib/api-client";
 import { largestWholeUnit } from "@/lib/time-converter";
+import type { AccountFillMethod } from "@/types/account-fill-method";
 import type { GetAllServiceFn } from "@/types/get-all-service.type";
 import { BaseQueryParamsSchema } from "@/types/get-all-service.type";
 
@@ -31,6 +32,7 @@ export type GetProductVariantsParams = z.infer<
 >;
 
 export interface ProductVariant {
+  account_fill_method: AccountFillMethod;
   id: string;
   name: string;
   duration: number;
@@ -55,6 +57,7 @@ export interface Product {
 }
 
 export interface CreateProductVariantPayload {
+  account_fill_method?: AccountFillMethod;
   product_id?: string;
   name: string;
   duration: number;
@@ -70,6 +73,7 @@ export interface CreateProductPayload {
 }
 
 export interface UpdateProductVariantPayload {
+  account_fill_method?: AccountFillMethod;
   name?: string;
   duration?: number;
   interval?: number;

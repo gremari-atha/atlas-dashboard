@@ -40,6 +40,7 @@ function RouteComponent() {
       name: values.name,
       variants: values.variants.map((v) => ({
         name: v.name,
+        account_fill_method: v.account_fill_method,
         duration: Number.parseInt(v.duration, 10),
         interval: Number.parseInt(v.interval, 10),
         cooldown: Number.parseInt(v.cooldown, 10),

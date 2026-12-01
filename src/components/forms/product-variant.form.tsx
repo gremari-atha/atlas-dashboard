@@ -5,10 +5,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { FieldGroup } from "@/components/ui/field";
 import { useAppForm } from "@/hooks/form.hook";
 import type { TimeUnit } from "@/lib/time-converter";
 import { convertTimeUnit } from "@/lib/time-converter";
 import type { ProductVariant } from "@/services/product.service";
+import type { AccountFillMethod } from "@/types/account-fill-method";
+import { AccountFillMethodField } from "./common/fields/account-fill-method-field";
 import { DurationFieldGroup } from "./common/fields/duration-field-group";
 import { ProductVariantFormSchema } from "./common/schemas/product-variant-form.schema";
 
@@ -31,6 +34,8 @@ export function ProductVariantForm({
     validators: { onSubmit: ProductVariantFormSchema },
     defaultValues: {
       name: initialData?.name ?? "",
+      account_fill_method:
+        initialData?.account_fill_method ?? ("fill-first" as AccountFillMethod),
       base_price: initialData?.base_price ?? "",
       duration: initialData?.duration.toString() ?? "",
       duration_unit: (initialData?.duration_unit as TimeUnit) ?? "millisecond",
@@ -77,7 +82,7 @@ export function ProductVariantForm({
           form.handleSubmit();
         }}
       >
-        <div className="flex flex-col gap-6 py-2">
+        <FieldGroup className="gap-6 py-2">
           <form.AppField name="name">
             {(field) => (
               <field.TextField
@@ -94,6 +99,9 @@ export function ProductVariantForm({
                 placeholder="masukkan harga dasar varian..."
               />
             )}
+          </form.AppField>
+          <form.AppField name="account_fill_method">
+            {() => <AccountFillMethodField />}
           </form.AppField>
           <DurationFieldGroup
             form={form}
@@ -196,7 +204,7 @@ export function ProductVariantForm({
             isPending={isPending}
             label={submitButtonText}
           />
-        </div>
+        </FieldGroup>
       </form>
     </form.AppForm>
   );

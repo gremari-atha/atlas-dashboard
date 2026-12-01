@@ -204,6 +204,7 @@ function RouteComponent() {
   ) => {
     const payload = {
       name: value.name,
+      account_fill_method: value.account_fill_method,
       duration: Number.parseInt(value.duration, 10),
       interval: Number.parseInt(value.interval, 10),
       cooldown: Number.parseInt(value.cooldown, 10),
