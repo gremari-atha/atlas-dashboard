@@ -20,12 +20,13 @@ export function EmailForm({
   initialData?: Email;
   submitButtonText?: string;
 }) {
+  const defaultValues: z.input<typeof EmailFormSchema> = {
+    email: initialData?.email ?? "",
+    password: initialData?.password ?? "",
+  };
   const form = useAppForm({
     validators: { onSubmit: EmailFormSchema },
-    defaultValues: {
-      email: initialData?.email ?? "",
-      password: initialData?.password ?? "",
-    },
+    defaultValues,
     onSubmit: ({ value }) => {
       onSubmit({
         email: value.email,

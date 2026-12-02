@@ -25,14 +25,14 @@ export function OtpQrScannerDialog({
   onDecoded: (value: string) => void;
   keepOpenAfterDecode?: boolean;
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const onDecodedRef = useRef(onDecoded);
   const onOpenChangeRef = useRef(onOpenChange);
   onDecodedRef.current = onDecoded;
   onOpenChangeRef.current = onOpenChange;
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!open || !videoRef.current) return;
+    if (!open || !video) return;
     setError("");
     const reader = new BrowserQRCodeReader();
     let disposed = false;
@@ -41,7 +41,7 @@ export function OtpQrScannerDialog({
       | Awaited<ReturnType<typeof reader.decodeFromVideoDevice>>
       | undefined;
     reader
-      .decodeFromVideoDevice(undefined, videoRef.current, (result) => {
+      .decodeFromVideoDevice(undefined, video, (result) => {
         if (result && !disposed && result.getText() !== lastValue) {
           lastValue = result.getText();
           onDecodedRef.current(lastValue);
@@ -64,10 +64,9 @@ export function OtpQrScannerDialog({
     return () => {
       disposed = true;
       controls?.stop();
-      reader.reset();
-      stopVideoStream(videoRef.current);
+      stopVideoStream(video);
     };
-  }, [keepOpenAfterDecode, open]);
+  }, [keepOpenAfterDecode, open, video]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -75,7 +74,7 @@ export function OtpQrScannerDialog({
           <DialogTitle>Pindai QR OTP</DialogTitle>
         </DialogHeader>
         <video
-          ref={videoRef}
+          ref={setVideo}
           className="aspect-video w-full rounded-lg bg-muted"
           muted
           playsInline

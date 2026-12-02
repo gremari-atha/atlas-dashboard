@@ -10,7 +10,6 @@ export async function decodeQrImage(
     return (await reader.decodeFromImageUrl(objectUrl)).getText();
   } finally {
     if (typeof source !== "string") URL.revokeObjectURL(objectUrl);
-    reader.reset();
   }
 }
 

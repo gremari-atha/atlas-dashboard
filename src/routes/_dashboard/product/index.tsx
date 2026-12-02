@@ -170,7 +170,8 @@ function RouteComponent() {
   };
 
   const handleProductEditSubmit = (value: ProductEditFormSubmitData) => {
-    productEditMutation.mutate({ id: selectedProduct?.id, payload: value });
+    if (!selectedProduct) return;
+    productEditMutation.mutate({ id: selectedProduct.id, payload: value });
   };
 
   const productVariantEditMutation = useMutation({
@@ -212,13 +213,15 @@ function RouteComponent() {
       copy_template: value.copy_template ? value.copy_template : undefined,
     };
     if (productVariantFormMode === "CREATE") {
+      if (!selectedProduct) return;
       productVariantCreateMutation.mutate({
-        product_id: selectedProduct?.id,
+        product_id: selectedProduct.id,
         ...payload,
       });
     } else {
+      if (!selectedProductVariant) return;
       productVariantEditMutation.mutate({
-        id: selectedProductVariant?.id,
+        id: selectedProductVariant.id,
         payload,
       });
     }

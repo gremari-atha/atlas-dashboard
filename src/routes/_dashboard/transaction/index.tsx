@@ -348,10 +348,9 @@ function RouteComponent() {
                               variant="outline"
                               size="icon"
                               onClick={() => {
-                                handleCopyTemplate(
-                                  transaction.items[0].user?.profile,
-                                  transaction.items[0].user?.account,
-                                );
+                                const user = transaction.items[0].user;
+                                if (!user) return;
+                                handleCopyTemplate(user.profile, user.account);
                               }}
                               className="size-7 shrink-0 cursor-pointer hover:bg-muted"
                               title="Salin Template Akun"
@@ -527,9 +526,10 @@ function RouteComponent() {
                             variant="outline"
                             size="icon"
                             onClick={() => {
+                              if (!item.user) return;
                               handleCopyTemplate(
-                                item.user?.profile,
-                                item.user?.account,
+                                item.user.profile,
+                                item.user.account,
                               );
                             }}
                             className="size-7 cursor-pointer shrink-0"

@@ -23,7 +23,16 @@ export function OtpEditForm({
     period: otp.period,
     counter: otp.counter,
     secret: "",
-    account,
+    account: account
+      ? {
+          id: account.id,
+          label: account.label,
+          email: account.email?.email,
+          productName: account.product_variant?.product?.name,
+          variantName: account.product_variant?.name,
+          account,
+        }
+      : null,
   });
   return (
     <OtpForm
