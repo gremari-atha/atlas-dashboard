@@ -7,6 +7,24 @@ import {
 import type { GetAllServiceFn } from "@/types/get-all-service.type";
 import { BaseQueryParamsSchema } from "@/types/get-all-service.type";
 import type { ProductVariant } from "./product.service";
+import { portalResponse } from "./portal.service";
+
+export interface PortalLoginStep {
+  id?: string;
+  image_media_id: string | null;
+  title: string;
+  description: string;
+}
+export interface PortalListing {
+  active: boolean;
+  image_media_id: string | null;
+  enable_otp: boolean;
+  enable_inbox: boolean;
+  subject_ids: string[];
+  rules: string[];
+  login_steps: PortalLoginStep[];
+  revision: number;
+}
 
 export const PlatformProductFilterSchema = z.object({
   name: z.string().optional(),
@@ -30,6 +48,7 @@ export interface PlatformProduct {
   platform_product_id?: string;
   product_variant_id: string;
   product_variant: ProductVariant;
+  portal?: PortalListing;
 }
 
 export interface CreatePlatformProductPayload {
@@ -38,6 +57,7 @@ export interface CreatePlatformProductPayload {
   variant?: string | null;
   platform_product_id?: string;
   product_variant_id: string;
+  portal?: PortalListing;
 }
 
 export interface UpdatePlatformProductPayload {
@@ -46,6 +66,7 @@ export interface UpdatePlatformProductPayload {
   variant?: string | null;
   platform_product_id?: string;
   product_variant_id?: string;
+  portal?: PortalListing;
 }
 
 export const getAllPlatformProduct: GetAllServiceFn<
@@ -68,7 +89,7 @@ export const getAllPlatformProduct: GetAllServiceFn<
 export const getPlatformProductById = async (
   platformProductId: string,
   signal?: AbortSignal,
-) => {
+): Promise<PlatformProduct> => {
   const response = await apiFetch(`/platform-product/${platformProductId}`, {
     signal,
   });
@@ -92,15 +113,7 @@ export const createPlatformProduct = async (
     body: JSON.stringify(payload),
   });
 
-  if (!response.ok) {
-    const errorData = await response.json();
-    const errorMessage = Array.isArray(errorData.message)
-      ? errorData.message[0]
-      : errorData.message;
-    throw new Error(errorMessage || "Failed to create platform product");
-  }
-
-  return response.json();
+  return portalResponse<PlatformProduct>(response);
 };
 
 export const updatePlatformProduct = async (
@@ -117,15 +130,7 @@ export const updatePlatformProduct = async (
     },
   );
 
-  if (!response.ok) {
-    const errorData = await response.json();
-    const errorMessage = Array.isArray(errorData.message)
-      ? errorData.message[0]
-      : errorData.message;
-    throw new Error(errorMessage || "Failed to update platform product");
-  }
-
-  return response.json();
+  return portalResponse<PlatformProduct>(response);
 };
 
 export const deletePlatformProduct = async (platformProductId: string) => {

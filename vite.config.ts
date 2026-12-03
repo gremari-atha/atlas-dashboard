@@ -6,7 +6,8 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const config = defineConfig({
+const config = defineConfig(({ mode }) => ({
+  envDir: mode === "portal-test" ? false : undefined,
   resolve: { tsconfigPaths: true },
   plugins: [
     devtools(),
@@ -14,6 +15,6 @@ const config = defineConfig({
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     viteReact(),
   ],
-});
+}));
 
 export default config;

@@ -10,6 +10,7 @@ import {
   Bot,
   HandCoins,
   House,
+  Image,
   LogOut,
   Mail,
   Mails,
@@ -18,6 +19,8 @@ import {
   Package,
   Receipt,
   ShieldCheck,
+  Store,
+  Tag,
   Sun,
   User,
 } from "lucide-react";
@@ -48,6 +51,13 @@ import { useAuth } from "@/context-providers/auth.provider";
 import { type Theme, useTheme } from "@/hooks/theme.hook";
 
 const navGroups = [
+  {
+    title: "Atlas Portal",
+    items: [
+      { title: "Portal", url: "/portal", icon: Store },
+      { title: "Promo", url: "/promo", icon: Tag },
+    ],
+  },
   {
     title: "Produk",
     items: [
@@ -84,6 +94,7 @@ const navGroups = [
       { title: "Email Subject", url: "/email-subject", icon: Mail },
       { title: "Email Message", url: "/email-message", icon: Mails },
       { title: "OTP", url: "/otp", icon: ShieldCheck },
+      { title: "Media", url: "/media", icon: Image },
     ],
   },
 ];

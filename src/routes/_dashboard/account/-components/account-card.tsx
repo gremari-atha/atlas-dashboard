@@ -305,6 +305,10 @@ export function AccountCard({
             <p className="font-semibold text-sm">{account.label || "-"}</p>
           </div>
         </div>
+        <p className="text-xs text-muted-foreground">
+          Reserved: {account.reserved_count ?? 0} · Slot fisik bebas:{" "}
+          {account.physical_free_count ?? "…"}
+        </p>
         <Button
           variant="outline"
           onClick={onProfileClick}

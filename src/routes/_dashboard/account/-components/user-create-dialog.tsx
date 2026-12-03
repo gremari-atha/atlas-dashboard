@@ -38,6 +38,7 @@ export function PagesAccountIndexDialogUserCreate({
     },
     onError: (error) => {
       toast.error(`Gagal membuat user akun: ${error.message}`);
+      queryClient.invalidateQueries({ queryKey: ["account"] });
     },
     onSettled: () => {
       onOpenChange(false);

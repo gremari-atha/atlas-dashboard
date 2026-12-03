@@ -13,9 +13,12 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as DashboardIndexRouteImport } from './routes/_dashboard/index'
 import { Route as DashboardTransactionIndexRouteImport } from './routes/_dashboard/transaction/index'
+import { Route as DashboardPromoIndexRouteImport } from './routes/_dashboard/promo/index'
 import { Route as DashboardProductIndexRouteImport } from './routes/_dashboard/product/index'
+import { Route as DashboardPortalIndexRouteImport } from './routes/_dashboard/portal/index'
 import { Route as DashboardPlatformProductIndexRouteImport } from './routes/_dashboard/platform-product/index'
 import { Route as DashboardOtpIndexRouteImport } from './routes/_dashboard/otp/index'
+import { Route as DashboardMediaIndexRouteImport } from './routes/_dashboard/media/index'
 import { Route as DashboardExpenseIndexRouteImport } from './routes/_dashboard/expense/index'
 import { Route as DashboardEmailIndexRouteImport } from './routes/_dashboard/email/index'
 import { Route as DashboardEmailSubjectIndexRouteImport } from './routes/_dashboard/email-subject/index'
@@ -56,9 +59,19 @@ const DashboardTransactionIndexRoute =
     path: '/transaction/',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardPromoIndexRoute = DashboardPromoIndexRouteImport.update({
+  id: '/promo/',
+  path: '/promo/',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardProductIndexRoute = DashboardProductIndexRouteImport.update({
   id: '/product/',
   path: '/product/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPortalIndexRoute = DashboardPortalIndexRouteImport.update({
+  id: '/portal/',
+  path: '/portal/',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardPlatformProductIndexRoute =
@@ -70,6 +83,11 @@ const DashboardPlatformProductIndexRoute =
 const DashboardOtpIndexRoute = DashboardOtpIndexRouteImport.update({
   id: '/otp/',
   path: '/otp/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardMediaIndexRoute = DashboardMediaIndexRouteImport.update({
+  id: '/media/',
+  path: '/media/',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardExpenseIndexRoute = DashboardExpenseIndexRouteImport.update({
@@ -196,9 +214,12 @@ export interface FileRoutesByFullPath {
   '/email-subject/': typeof DashboardEmailSubjectIndexRoute
   '/email/': typeof DashboardEmailIndexRoute
   '/expense/': typeof DashboardExpenseIndexRoute
+  '/media/': typeof DashboardMediaIndexRoute
   '/otp/': typeof DashboardOtpIndexRoute
   '/platform-product/': typeof DashboardPlatformProductIndexRoute
+  '/portal/': typeof DashboardPortalIndexRoute
   '/product/': typeof DashboardProductIndexRoute
+  '/promo/': typeof DashboardPromoIndexRoute
   '/transaction/': typeof DashboardTransactionIndexRoute
   '/email/connect/$id': typeof DashboardEmailConnectIdRoute
 }
@@ -223,9 +244,12 @@ export interface FileRoutesByTo {
   '/email-subject': typeof DashboardEmailSubjectIndexRoute
   '/email': typeof DashboardEmailIndexRoute
   '/expense': typeof DashboardExpenseIndexRoute
+  '/media': typeof DashboardMediaIndexRoute
   '/otp': typeof DashboardOtpIndexRoute
   '/platform-product': typeof DashboardPlatformProductIndexRoute
+  '/portal': typeof DashboardPortalIndexRoute
   '/product': typeof DashboardProductIndexRoute
+  '/promo': typeof DashboardPromoIndexRoute
   '/transaction': typeof DashboardTransactionIndexRoute
   '/email/connect/$id': typeof DashboardEmailConnectIdRoute
 }
@@ -252,9 +276,12 @@ export interface FileRoutesById {
   '/_dashboard/email-subject/': typeof DashboardEmailSubjectIndexRoute
   '/_dashboard/email/': typeof DashboardEmailIndexRoute
   '/_dashboard/expense/': typeof DashboardExpenseIndexRoute
+  '/_dashboard/media/': typeof DashboardMediaIndexRoute
   '/_dashboard/otp/': typeof DashboardOtpIndexRoute
   '/_dashboard/platform-product/': typeof DashboardPlatformProductIndexRoute
+  '/_dashboard/portal/': typeof DashboardPortalIndexRoute
   '/_dashboard/product/': typeof DashboardProductIndexRoute
+  '/_dashboard/promo/': typeof DashboardPromoIndexRoute
   '/_dashboard/transaction/': typeof DashboardTransactionIndexRoute
   '/_dashboard/email/connect/$id': typeof DashboardEmailConnectIdRoute
 }
@@ -281,9 +308,12 @@ export interface FileRouteTypes {
     | '/email-subject/'
     | '/email/'
     | '/expense/'
+    | '/media/'
     | '/otp/'
     | '/platform-product/'
+    | '/portal/'
     | '/product/'
+    | '/promo/'
     | '/transaction/'
     | '/email/connect/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -308,9 +338,12 @@ export interface FileRouteTypes {
     | '/email-subject'
     | '/email'
     | '/expense'
+    | '/media'
     | '/otp'
     | '/platform-product'
+    | '/portal'
     | '/product'
+    | '/promo'
     | '/transaction'
     | '/email/connect/$id'
   id:
@@ -336,9 +369,12 @@ export interface FileRouteTypes {
     | '/_dashboard/email-subject/'
     | '/_dashboard/email/'
     | '/_dashboard/expense/'
+    | '/_dashboard/media/'
     | '/_dashboard/otp/'
     | '/_dashboard/platform-product/'
+    | '/_dashboard/portal/'
     | '/_dashboard/product/'
+    | '/_dashboard/promo/'
     | '/_dashboard/transaction/'
     | '/_dashboard/email/connect/$id'
   fileRoutesById: FileRoutesById
@@ -378,11 +414,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTransactionIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/_dashboard/promo/': {
+      id: '/_dashboard/promo/'
+      path: '/promo'
+      fullPath: '/promo/'
+      preLoaderRoute: typeof DashboardPromoIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/_dashboard/product/': {
       id: '/_dashboard/product/'
       path: '/product'
       fullPath: '/product/'
       preLoaderRoute: typeof DashboardProductIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/portal/': {
+      id: '/_dashboard/portal/'
+      path: '/portal'
+      fullPath: '/portal/'
+      preLoaderRoute: typeof DashboardPortalIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/platform-product/': {
@@ -397,6 +447,13 @@ declare module '@tanstack/react-router' {
       path: '/otp'
       fullPath: '/otp/'
       preLoaderRoute: typeof DashboardOtpIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/media/': {
+      id: '/_dashboard/media/'
+      path: '/media'
+      fullPath: '/media/'
+      preLoaderRoute: typeof DashboardMediaIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/expense/': {
@@ -555,9 +612,12 @@ interface DashboardRouteChildren {
   DashboardEmailSubjectIndexRoute: typeof DashboardEmailSubjectIndexRoute
   DashboardEmailIndexRoute: typeof DashboardEmailIndexRoute
   DashboardExpenseIndexRoute: typeof DashboardExpenseIndexRoute
+  DashboardMediaIndexRoute: typeof DashboardMediaIndexRoute
   DashboardOtpIndexRoute: typeof DashboardOtpIndexRoute
   DashboardPlatformProductIndexRoute: typeof DashboardPlatformProductIndexRoute
+  DashboardPortalIndexRoute: typeof DashboardPortalIndexRoute
   DashboardProductIndexRoute: typeof DashboardProductIndexRoute
+  DashboardPromoIndexRoute: typeof DashboardPromoIndexRoute
   DashboardTransactionIndexRoute: typeof DashboardTransactionIndexRoute
   DashboardEmailConnectIdRoute: typeof DashboardEmailConnectIdRoute
 }
@@ -582,9 +642,12 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardEmailSubjectIndexRoute: DashboardEmailSubjectIndexRoute,
   DashboardEmailIndexRoute: DashboardEmailIndexRoute,
   DashboardExpenseIndexRoute: DashboardExpenseIndexRoute,
+  DashboardMediaIndexRoute: DashboardMediaIndexRoute,
   DashboardOtpIndexRoute: DashboardOtpIndexRoute,
   DashboardPlatformProductIndexRoute: DashboardPlatformProductIndexRoute,
+  DashboardPortalIndexRoute: DashboardPortalIndexRoute,
   DashboardProductIndexRoute: DashboardProductIndexRoute,
+  DashboardPromoIndexRoute: DashboardPromoIndexRoute,
   DashboardTransactionIndexRoute: DashboardTransactionIndexRoute,
   DashboardEmailConnectIdRoute: DashboardEmailConnectIdRoute,
 }

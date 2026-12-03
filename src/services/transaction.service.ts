@@ -11,6 +11,7 @@ import { BaseQueryParamsSchema } from "@/types/get-all-service.type";
 import type { Account, AccountProfile } from "./account.service";
 
 export const TransactionFilterSchema = z.object({
+  search: z.string().optional(),
   customer: z.string().optional(),
   from_date: z.string().optional(),
   to_date: z.string().optional(),
@@ -91,7 +92,7 @@ export const getAllTransaction: GetAllServiceFn<
     ? (data.data as Array<any>).map((transaction) => ({
         ...transaction,
         created_at: new Date(transaction.created_at),
-        items: transaction.items.map((item: any) => ({
+        items: (transaction.items ?? []).map((item: any) => ({
           ...item,
           user: item.user
             ? ({

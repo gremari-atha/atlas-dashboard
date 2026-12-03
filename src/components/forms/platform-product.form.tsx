@@ -1,18 +1,24 @@
-import { z } from "zod";
 import { useAppForm } from "@/hooks/form.hook";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { PlatformProduct } from "@/services/platform-product.service";
-
-export const PlatformProductFormSchema = z.object({
-  name: z.string().min(1, "Nama produk wajib diisi"),
-  platform: z.string().min(1, "Platform wajib diisi"),
-  variant: z.string(),
-  platform_product_id: z.string(),
-  product_variant_id: z.string().min(1, "Varian produk wajib diisi"),
-});
-
-export type PlatformProductFormSubmitData = z.infer<
-  typeof PlatformProductFormSchema
->;
+import { PortalListingEditor } from "./portal-listing-editor";
+import {
+  emptyPortalListing,
+  PlatformProductFormSchema,
+  type PlatformProductFormSubmitData,
+} from "./platform-product.model";
+export {
+  PlatformProductFormSchema,
+  type PlatformProductFormSubmitData,
+} from "./platform-product.model";
 
 export function PlatformProductForm({
   onSubmit,
@@ -33,73 +39,124 @@ export function PlatformProductForm({
       variant: initialData?.variant ?? "",
       platform_product_id: initialData?.platform_product_id ?? "",
       product_variant_id: initialData?.product_variant_id ?? "",
+      portal: initialData?.portal ?? emptyPortalListing(),
     },
-    onSubmit: ({ value }) => {
-      onSubmit(value);
-    },
+    onSubmit: ({ value }) => onSubmit(value),
   });
-
   return (
     <form.AppForm>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          form.handleSubmit();
+          void form.handleSubmit();
         }}
       >
-        <div className="flex flex-col gap-5">
-          <form.AppField name="name">
-            {(field) => (
-              <field.TextField
-                label="Nama Produk Platform"
-                placeholder="masukkan nama produk sesuai nama di platform..."
-              />
-            )}
-          </form.AppField>
-
-          <form.AppField name="variant">
-            {(field) => (
-              <field.TextField
-                label="Variant (Opsional)"
-                placeholder="masukkan variant sesuai platform..."
-              />
-            )}
-          </form.AppField>
-
-          <form.AppField name="platform_product_id">
-            {(field) => (
-              <field.TextField
-                label="ID Produk Platform (Opsional)"
-                placeholder="masukkan id produk sesuai id di platform..."
-              />
-            )}
-          </form.AppField>
-
+        <FieldGroup>
           <form.AppField name="platform">
             {(field) => (
-              <field.SelecField
-                label="Platform"
-                placeholder="Pilih Platform..."
-                selectItems={[{ title: "Shopee", value: "Shopee" }]}
-              />
+              <Field>
+                <FieldLabel htmlFor="listing-platform">Platform</FieldLabel>
+                <Select
+                  disabled={!!initialData}
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                >
+                  <SelectTrigger id="listing-platform">
+                    <SelectValue placeholder="Pilih platform…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="Shopee">Shopee</SelectItem>
+                      <SelectItem value="portal">Atlas Portal</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                {initialData ? (
+                  <p className="text-xs text-muted-foreground">
+                    Platform tidak dapat diubah setelah disimpan.
+                  </p>
+                ) : null}
+              </Field>
             )}
           </form.AppField>
-
+          <form.AppField name="name">
+            {(field) => (
+              <Field>
+                <field.TextField
+                  label="Nama Produk Platform"
+                  placeholder="Nama produk di platform…"
+                />
+              </Field>
+            )}
+          </form.AppField>
           <form.AppField name="product_variant_id">
             {(field) => (
-              <field.ProductVariantSelectField
-                label="Varian Produk"
-                initialData={initialData?.product_variant}
-              />
+              <Field>
+                <field.ProductVariantSelectField
+                  label="Varian Produk"
+                  initialData={initialData?.product_variant}
+                />
+              </Field>
             )}
           </form.AppField>
-
+          <form.Subscribe selector={(state) => state.values.platform}>
+            {(platform) =>
+              platform === "portal" ? (
+                <form.AppField name="portal">
+                  {(field) => (
+                    <FieldGroup>
+                      <PortalListingEditor
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                      />
+                      {field.state.meta.errors.length ? (
+                        <p role="alert">
+                          Periksa panduan, aturan dan subject inbox. Semua
+                          judul/deskripsi wajib diisi.
+                        </p>
+                      ) : null}
+                    </FieldGroup>
+                  )}
+                </form.AppField>
+              ) : (
+                <>
+                  <form.AppField name="variant">
+                    {(field) => (
+                      <Field>
+                        <field.TextField label="Variant (Opsional)" />
+                      </Field>
+                    )}
+                  </form.AppField>
+                  <form.AppField name="platform_product_id">
+                    {(field) => (
+                      <Field>
+                        <field.TextField label="ID Produk Platform (Opsional)" />
+                      </Field>
+                    )}
+                  </form.AppField>
+                </>
+              )
+            }
+          </form.Subscribe>
+          <form.Subscribe
+            selector={(state) => [state.isValid, state.submissionAttempts]}
+          >
+            {([valid, attempts]) =>
+              !valid && attempts ? (
+                <p role="alert">
+                  Periksa isian listing. Platform, nama dan varian wajib diisi;
+                  aturan/panduan tidak boleh kosong dan inbox memerlukan
+                  subject.
+                </p>
+              ) : null
+            }
+          </form.Subscribe>
           <form.SubscribeButton
             isPending={isPending}
             label={submitButtonText}
           />
-        </div>
+        </FieldGroup>
       </form>
     </form.AppForm>
   );

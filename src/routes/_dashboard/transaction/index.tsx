@@ -80,7 +80,7 @@ function RouteComponent() {
   const { showAlertDialog, hideAlertDialog } = useGlobalAlertDialog();
 
   const [customerSearch, setCustomerSearch] = useState(
-    searchParam.customer || "",
+    searchParam.search || searchParam.customer || "",
   );
   const sort = useMemo<string>(
     () =>
@@ -91,8 +91,8 @@ function RouteComponent() {
   );
 
   useEffect(() => {
-    setCustomerSearch(searchParam.customer || "");
-  }, [searchParam.customer]);
+    setCustomerSearch(searchParam.search || searchParam.customer || "");
+  }, [searchParam.search, searchParam.customer]);
 
   const [dialogTransactionUserOpen, setDialogTransactionUserOpen] =
     useState<boolean>(false);
@@ -156,7 +156,12 @@ function RouteComponent() {
   const handleSearchCustomer = useDebouncedCallback((value: string) => {
     const customer = value || undefined;
     navigate({
-      search: (prev) => ({ ...prev, customer, page: 1 }),
+      search: (prev) => ({
+        ...prev,
+        search: customer,
+        customer: undefined,
+        page: 1,
+      }),
       replace: true,
     });
   }, 500);
@@ -243,7 +248,7 @@ function RouteComponent() {
             <Input
               type="text"
               value={customerSearch}
-              placeholder="Cari Customer..."
+              placeholder="Cari Customer / ID Transaksi..."
               className="pl-9 w-full bg-background/50"
               onChange={(e) => {
                 setCustomerSearch(e.target.value);
@@ -413,6 +418,8 @@ function RouteComponent() {
                             <WhatsappLogo className="size-3.5" />
                             <span>Whatsapp</span>
                           </Badge>
+                        ) : transaction.platform === "portal" ? (
+                          <Badge variant="secondary">Atlas Portal</Badge>
                         ) : (
                           <Badge
                             variant="outline"

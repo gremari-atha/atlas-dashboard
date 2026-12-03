@@ -44,6 +44,16 @@ export interface AccountProfile {
   allow_generate: boolean;
   metadata?: Array<MetadataObject>;
   user?: Array<AccountProfileUser>;
+  active_user_count?: number;
+  reserved_count?: number;
+  physical_free_count?: number;
+  normal_add_allowed?: boolean;
+  block_reason?: string | null;
+  reservations?: Array<{
+    id: string;
+    support_reference: string;
+    state: string;
+  }>;
 }
 
 export interface AccountModifier {
@@ -72,6 +82,8 @@ export interface Account {
   profile_count?: number;
   max_user?: number;
   user_count?: number;
+  reserved_count?: number;
+  physical_free_count?: number;
 }
 
 export interface CreateAccountProfilePayload {

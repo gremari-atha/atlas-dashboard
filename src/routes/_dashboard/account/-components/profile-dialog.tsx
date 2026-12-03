@@ -14,6 +14,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { AccountUserFormInitialData } from "@/components/forms/account-user.form";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { getStoredTenant } from "@/lib/api-client";
+import { profileSlots } from "./profile-slots";
 import {
   Dialog,
   DialogContent,
@@ -73,13 +76,24 @@ export function PagesAccountIndexDialogProfile({
   const [dialogCreateUserOpen, setDialogCreateUserOpen] =
     useState<boolean>(false);
 
-  const { data: fullAccount, isLoading: isFetchingFullAccount } = useQuery({
-    queryKey: ["account", selectedAccount?.id],
-    queryFn: () => getAccountById(selectedAccount?.id ?? ""),
-    enabled: !!open && !!selectedAccount && !selectedAccount.profile,
+  const {
+    data: fullAccount,
+    isLoading: isFetchingFullAccount,
+    error: fetchError,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: ["account", getStoredTenant()?.id, "detail", selectedAccount?.id],
+    queryFn: ({ signal }) => getAccountById(selectedAccount?.id ?? "", signal),
+    enabled: !!open && !!selectedAccount,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchInterval: open ? 5000 : false,
+    retry: false,
   });
 
-  const account = fullAccount || selectedAccount;
+  const account = fullAccount;
 
   const handleOpenAccountProfileDialog = (accountProfile?: AccountProfile) => {
     if (accountProfile) {
@@ -92,6 +106,12 @@ export function PagesAccountIndexDialogProfile({
 
   const handleOpenCreateUserDialog = (profileId: string) => {
     if (!selectedAccount) return;
+    if (
+      !account?.profile?.find((p) => p.id === profileId)?.normal_add_allowed ||
+      isFetching ||
+      fetchError
+    )
+      return;
     setCreateUserFormData({
       product_variant_id: selectedAccount.product_variant_id,
       product_variant: selectedAccount.product_variant,
@@ -154,6 +174,7 @@ export function PagesAccountIndexDialogProfile({
     },
     onError: (error) => {
       toast.error(`Gagal menghapus profil akun: ${error.message}`);
+      queryClient.invalidateQueries({ queryKey: ["account"] });
     },
     onSettled: () => {
       hideAlertDialog();
@@ -186,6 +207,13 @@ export function PagesAccountIndexDialogProfile({
         </div>
       );
     }
+    if (fetchError)
+      return (
+        <p role="alert">
+          Gagal memuat profil terbaru. Penambahan user dinonaktifkan.{" "}
+          <Button onClick={() => refetch()}>Coba lagi</Button>
+        </p>
+      );
 
     if (!account?.profile) {
       return (
@@ -264,13 +292,41 @@ export function PagesAccountIndexDialogProfile({
                 </DropdownMenu>
               </div>
             </div>
-            {Array.from({ length: profile.max_user }, (_, i) => (
+            <p className="text-xs">
+              User aktif:{" "}
+              {profile.active_user_count ?? profile.user?.length ?? 0} ·
+              Reserved: {profile.reserved_count ?? 0} · Slot fisik bebas:{" "}
+              {profile.physical_free_count ?? "…"}
+            </p>
+            {(profile.user?.length ?? 0) + (profile.reserved_count ?? 0) >
+            profile.max_user ? (
+              <p role="alert">
+                Pemakaian melebihi kapasitas. Semua user tetap ditampilkan;
+                tambah user tidak tersedia.
+              </p>
+            ) : null}
+            {!profile.normal_add_allowed ? (
+              <p className="text-xs text-muted-foreground">
+                Tambah user tidak tersedia:{" "}
+                {profile.block_reason ?? "menunggu data kelayakan terbaru"}
+              </p>
+            ) : null}
+            {profileSlots(profile).map((slot, i) => (
               <div
                 key={`user-${profile.id}-${i}`}
                 className="flex justify-between items-center bg-secondary px-4 py-2"
               >
                 {(() => {
-                  const user = profile.user?.[i];
+                  if (slot.kind === "reserved")
+                    return (
+                      <>
+                        <Badge variant="secondary">Reserved</Badge>
+                        <p className="text-xs">
+                          {slot.reference ?? "Pembelian portal sedang berjalan"}
+                        </p>
+                      </>
+                    );
+                  const user = slot.kind === "user" ? slot.user : undefined;
                   if (user?.id) {
                     return (
                       <>
@@ -311,6 +367,11 @@ export function PagesAccountIndexDialogProfile({
                       <Button
                         variant="ghost"
                         size="sm"
+                        disabled={
+                          !profile.normal_add_allowed ||
+                          isFetching ||
+                          !!fetchError
+                        }
                         onClick={() => {
                           handleOpenCreateUserDialog(profile.id);
                         }}

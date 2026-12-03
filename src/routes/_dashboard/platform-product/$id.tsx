@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import type { PlatformProductFormSubmitData } from "@/components/forms/platform-product.form";
 import { PlatformProductForm } from "@/components/forms/platform-product.form";
+import { platformProductPayload } from "@/components/forms/platform-product.model";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -28,11 +29,17 @@ function RouteComponent() {
   const queryClient = useQueryClient();
   const navigate = Route.useNavigate();
 
-  const { data: platformProduct, isLoading: isFetchPlatformProductLoading } =
-    useQuery({
-      queryKey: ["platform-product", id],
-      queryFn: ({ signal }) => getPlatformProductById(id, signal),
-    });
+  const {
+    data: platformProduct,
+    isLoading: isFetchPlatformProductLoading,
+    error: loadError,
+    refetch,
+  } = useQuery({
+    queryKey: ["platform-product", id],
+    queryFn: ({ signal }) => getPlatformProductById(id, signal),
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
 
   const mutation = useMutation({
     mutationFn: (payload: UpdatePlatformProductPayload) =>
@@ -48,13 +55,7 @@ function RouteComponent() {
   });
 
   const handleSubmit = (values: PlatformProductFormSubmitData) => {
-    mutation.mutate({
-      name: values.name,
-      platform: values.platform,
-      variant: values.variant?.trim() || null,
-      platform_product_id: values.platform_product_id || undefined,
-      product_variant_id: values.product_variant_id,
-    });
+    mutation.mutate(platformProductPayload(values, platformProduct));
   };
 
   return (
@@ -70,7 +71,7 @@ function RouteComponent() {
             Ubah Produk Platform
           </h1>
           <p className="text-xs text-muted-foreground">
-            Sesuaikan detail produk platform Shopee/e-commerce Anda.
+            Sesuaikan detail produk Shopee atau Atlas Portal Anda.
           </p>
         </div>
       </div>
@@ -85,6 +86,26 @@ function RouteComponent() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {loadError ? (
+            <p role="alert">
+              Gagal memuat listing.{" "}
+              <Button onClick={() => refetch()}>Coba lagi</Button>
+            </p>
+          ) : null}
+          {mutation.error ? (
+            <div role="alert">
+              <p>{mutation.error.message}</p>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await refetch();
+                  mutation.reset();
+                }}
+              >
+                Muat ulang listing
+              </Button>
+            </div>
+          ) : null}
           {isFetchPlatformProductLoading ? (
             <div className="flex flex-col gap-5">
               <Skeleton className="h-10 w-full" />
@@ -93,14 +114,15 @@ function RouteComponent() {
               <Skeleton className="h-10 w-full" />
               <Skeleton className="h-10 w-full" />
             </div>
-          ) : (
+          ) : platformProduct ? (
             <PlatformProductForm
+              key={`${platformProduct.id}-${platformProduct.portal?.revision ?? 0}`}
               onSubmit={handleSubmit}
               isPending={mutation.isPending}
               initialData={platformProduct}
               submitButtonText="Ubah Produk Platform"
             />
-          )}
+          ) : null}
         </CardContent>
       </Card>
     </div>

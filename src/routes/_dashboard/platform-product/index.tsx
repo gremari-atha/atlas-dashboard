@@ -231,9 +231,6 @@ function RouteComponent() {
                     Platform
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wider">
-                    ID Produk Platform
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wider">
                     Produk Internal (Varian)
                   </TableHead>
                   <TableHead className="text-right text-xs font-semibold uppercase tracking-wider">
@@ -264,9 +261,6 @@ function RouteComponent() {
                       >
                         {platformProduct.platform}
                       </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {platformProduct.platform_product_id || "—"}
                     </TableCell>
                     <TableCell className="text-xs">
                       {platformProduct.product_variant ? (

@@ -21,7 +21,8 @@ body {
   margin: 0;
 }
 
-:root {
+:root,
+.portal-theme-preview.light {
   --background: oklch(1 0 0);
   --foreground: oklch(0.148 0.004 228.8);
   --card: oklch(1 0 0);
