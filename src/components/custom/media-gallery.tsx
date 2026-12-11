@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { LoaderCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Pagination } from "@/components/custom/pagination";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +24,14 @@ import {
   uploadMedia,
   type MediaAsset,
 } from "@/services/media.service";
+
+export function shortMediaName(name: string) {
+  const chars = Array.from(name);
+  if (chars.length <= 25) return name;
+  const dot = name.lastIndexOf(".");
+  const extension = dot > 0 && name.length - dot <= 10 ? name.slice(dot) : "";
+  return `${chars.slice(0, 25 - 3 - Array.from(extension).length).join("")}...${extension}`;
+}
 
 export function MediaGallery({
   onSelect,
@@ -52,6 +63,7 @@ export function MediaGallery({
     mutationFn: deleteMedia,
     onSuccess: async () => {
       setDeleting(undefined);
+      if (page > 1 && query.data?.data.length === 1) setPage(page - 1);
       await client.invalidateQueries({ queryKey: key });
     },
     onError: () => {},
@@ -77,6 +89,11 @@ export function MediaGallery({
         </FieldDescription>
       </Field>
       {uploadError ? <p role="alert">{uploadError}</p> : null}
+      {uploaded.isPending ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <LoaderCircle className="size-4 animate-spin" /> Mengunggah gambar…
+        </p>
+      ) : null}
       {query.isPending ? (
         <Skeleton className="h-32 w-full" />
       ) : query.error ? (
@@ -89,64 +106,47 @@ export function MediaGallery({
           {!query.data?.data.length ? (
             <p>Belum ada gambar. Unggah gambar pertama.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {query.data.data.map((asset) => (
-                <figure key={asset.id} className="flex min-w-0 flex-col gap-2">
+                <Card key={asset.id} className="flex min-w-0 flex-col gap-2 p-2">
                   <img
                     src={mediaURL(asset)}
                     alt={asset.original_name}
                     className="aspect-square w-full object-contain"
                   />
-                  <figcaption className="truncate text-xs">
-                    {asset.original_name} · {asset.width}×{asset.height}
-                  </figcaption>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex min-w-0 items-baseline text-xs" title={asset.original_name}>
+                    <span className="min-w-0 truncate">{shortMediaName(asset.original_name).replace(/(\.[^.]+)$/, "")}</span>
+                    <span className="shrink-0">{shortMediaName(asset.original_name).match(/(\.[^.]+)$/)?.[0] ?? ""}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{asset.width}×{asset.height}</p>
+                  <div className="mt-auto flex items-center justify-between gap-1">
                     {onSelect ? (
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() => onSelect(asset)}
+                        onClick={() => onSelect(asset)} aria-label={`Pilih ${asset.original_name}`}
                       >
-                        Pilih {asset.original_name}
+                        Pilih
                       </Button>
                     ) : null}
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
+                      size="icon-sm"
+                      aria-label={`Hapus ${asset.original_name}`}
                       onClick={() => {
                         removed.reset();
                         setDeleting(asset);
                       }}
                     >
-                      Hapus {asset.original_name}
+                      <Trash2 />
                     </Button>
                   </div>
-                </figure>
+                </Card>
               ))}
             </div>
           )}
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              Sebelumnya
-            </Button>
-            <p>
-              {page}/{query.data?.meta.totalPages ?? 1}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={page >= (query.data?.meta.totalPages ?? 1)}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Berikutnya
-            </Button>
-          </div>
+          <Pagination currentPage={page} totalPages={query.data?.meta.totalPages ?? 1} onPageChange={setPage} />
         </>
       )}
       <Dialog

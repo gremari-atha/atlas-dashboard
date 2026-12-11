@@ -1,16 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Pagination } from "@/components/custom/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PromoForm } from "@/components/forms/promo.form";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogHeader,
@@ -66,34 +62,36 @@ function PromoPage() {
     },
   });
   return (
-    <main className="p-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Promo</CardTitle>
-          <CardDescription>
+    <main className="flex flex-col gap-6 animate-in fade-in duration-300">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Promo</h1>
+          <p className="text-sm text-muted-foreground">
             Diskon satu listing atau seluruh katalog Atlas Portal.
-          </CardDescription>
+          </p>
+        </div>
           <Button
             onClick={() => {
               save.reset();
               setEditing(null);
             }}
           >
+            <Plus data-icon="inline-start" />
             Tambah promo
           </Button>
-        </CardHeader>
-        <CardContent>
+      </div>
+      <div className="overflow-hidden rounded-xl border border-border/40 bg-card/60 shadow-sm backdrop-blur-md">
           {query.isPending ? (
-            <p>Memuat promo…</p>
+            <div className="flex flex-col gap-4 p-8" role="status"><span className="sr-only">Memuat promo…</span><Skeleton className="h-10 w-full" /><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
           ) : query.error ? (
-            <p role="alert">
+            <p role="alert" className="p-6">
               Gagal memuat promo.{" "}
               <Button onClick={() => query.refetch()}>Coba lagi</Button>
             </p>
           ) : (
             <>
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-muted/40">
                   <TableRow>
                     <TableHead>Kode</TableHead>
                     <TableHead>Status</TableHead>
@@ -145,25 +143,9 @@ function PromoPage() {
                   ))}
                 </TableBody>
               </Table>
-              {!query.data?.data.length ? <p>Belum ada promo.</p> : null}
-              <div className="mt-4 flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  Sebelumnya
-                </Button>
-                <span>
-                  {page}/{query.data?.meta.totalPages ?? 1}
-                </span>
-                <Button
-                  variant="outline"
-                  disabled={page >= (query.data?.meta.totalPages ?? 1)}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Berikutnya
-                </Button>
+              {!query.data?.data.length ? <p className="p-6 text-sm text-muted-foreground">Belum ada promo.</p> : null}
+              <div className="flex justify-end border-t p-4">
+                <Pagination currentPage={page} totalPages={query.data?.meta.totalPages ?? 1} onPageChange={setPage} />
               </div>
             </>
           )}
@@ -239,8 +221,7 @@ function PromoPage() {
               </Button>
             </DialogContent>
           </Dialog>
-        </CardContent>
-      </Card>
+      </div>
     </main>
   );
 }

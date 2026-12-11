@@ -23,7 +23,7 @@ export async function getMedia(
   page = 1,
   signal?: AbortSignal,
 ): Promise<MediaCollection> {
-  return portalResponse(await apiFetch("/media", { page, limit: 24, signal }));
+  return portalResponse(await apiFetch("/media", { page, limit: 15, signal }));
 }
 export function validateMedia(file: File): string | undefined {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))

@@ -9,7 +9,8 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { MediaPicker } from "./media-gallery";
+import { MediaGallery, MediaPicker, shortMediaName } from "./media-gallery";
+import { uploadMedia } from "@/services/media.service";
 import { PlatformProductForm } from "@/components/forms/platform-product.form";
 import { emptyPortalListing } from "@/components/forms/platform-product.model";
 import type { PlatformProduct } from "@/services/platform-product.service";
@@ -34,6 +35,24 @@ vi.mock("@/services/media.service", () => ({
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+it("shortens long media names while preserving the extension", () => {
+  const name = shortMediaName("chatgpt-logo-vector-illustration-chat-600nw-2664020571.webp");
+  expect(name).toBe("chatgpt-logo-vect....webp");
+  expect(Array.from(name)).toHaveLength(25);
+  expect(shortMediaName("logo.png")).toBe("logo.png");
+});
+it("shows upload progress until the upload completes", async () => {
+  let finish!: (asset: never) => void;
+  vi.mocked(uploadMedia).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MediaGallery /></QueryClientProvider>);
+  await screen.findByAltText("synthetic.png");
+  fireEvent.change(screen.getByLabelText("Unggah gambar"), { target: { files: [new File(["x"], "logo.png", { type: "image/png" })] } });
+  expect((await screen.findByRole("status")).textContent).toContain("Mengunggah gambar");
+  finish({ id: "new" } as never);
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  client.clear();
 });
 it("keeps image picker isolation inside the actual nested listing form", async () => {
   vi.stubGlobal(
