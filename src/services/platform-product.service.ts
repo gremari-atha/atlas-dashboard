@@ -15,6 +15,10 @@ export interface PortalLoginStep {
   title: string;
   description: string;
 }
+export interface PortalMetadataItem {
+  title: string;
+  metadata: string;
+}
 export interface PortalListing {
   active: boolean;
   image_media_id: string | null;
@@ -23,6 +27,9 @@ export interface PortalListing {
   subject_ids: string[];
   rules: string[];
   login_steps: PortalLoginStep[];
+  product_metadata: PortalMetadataItem[];
+  tags: string[];
+  access_window_minutes: number;
   revision: number;
 }
 

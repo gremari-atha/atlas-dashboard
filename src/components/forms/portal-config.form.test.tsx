@@ -20,6 +20,7 @@ const saved: PortalConfig = {
   brand_name: "Synthetic",
   whatsapp: "+628123456789",
   theme: "light",
+  color_theme: "ocean",
   sales_enabled: true,
   api_key_configured: true,
   webhook_secret_configured: true,
@@ -89,4 +90,32 @@ it.each([
       .getByRole("region", { name: "Pratinjau tema portal" })
       .classList.contains(theme),
   ).toBe(true);
+});
+
+it("lets a tenant pick a color theme and submits it with the unchanged layout mode", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const submit = vi.fn();
+  render(
+    <PortalConfigForm saved={saved} onSubmit={submit} isPending={false} />,
+  );
+  const preview = screen.getByRole("region", {
+    name: "Pratinjau tema portal",
+  });
+  expect(preview.dataset.palette).toBe("ocean");
+  fireEvent.click(screen.getByRole("radio", { name: /Nila/ }));
+  await waitFor(() => expect(preview.dataset.palette).toBe("indigo"));
+  expect(preview.classList.contains("light")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Simpan portal" }));
+  await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+  expect(submit.mock.calls[0][0]).toMatchObject({
+    theme: "light",
+    color_theme: "indigo",
+  });
 });

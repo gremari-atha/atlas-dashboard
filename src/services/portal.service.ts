@@ -1,6 +1,59 @@
 import { z } from "zod";
 import { apiFetch, parseApiResponse } from "@/lib/api-client";
 
+export const PortalColorThemeSchema = z.enum([
+  "ocean",
+  "indigo",
+  "emerald",
+  "amber",
+  "rose",
+  "graphite",
+]);
+export type PortalColorTheme = z.infer<typeof PortalColorThemeSchema>;
+export const PORTAL_COLOR_THEMES: readonly {
+  id: PortalColorTheme;
+  label: string;
+  description: string;
+  swatch: readonly [string, string];
+}[] = [
+  {
+    id: "ocean",
+    label: "Samudra",
+    description: "Biru tenang dan profesional",
+    swatch: ["#0f6fae", "#43b6d8"],
+  },
+  {
+    id: "indigo",
+    label: "Nila",
+    description: "Ungu modern berkarakter",
+    swatch: ["#5b45cf", "#9b7cf2"],
+  },
+  {
+    id: "emerald",
+    label: "Zamrud",
+    description: "Hijau segar dan tumbuh",
+    swatch: ["#10805f", "#3ec59c"],
+  },
+  {
+    id: "amber",
+    label: "Jingga",
+    description: "Hangat dan bersemangat",
+    swatch: ["#a96212", "#e6a23c"],
+  },
+  {
+    id: "rose",
+    label: "Mawar",
+    description: "Merah muda yang menonjol",
+    swatch: ["#c5305a", "#f07a9c"],
+  },
+  {
+    id: "graphite",
+    label: "Grafit",
+    description: "Netral minimalis",
+    swatch: ["#2b2f3a", "#8f96a6"],
+  },
+];
+
 export const PortalConfigSchema = z.object({
   configured: z.boolean(),
   portal_id: z.string().optional(),
@@ -8,6 +61,7 @@ export const PortalConfigSchema = z.object({
   brand_name: z.string(),
   whatsapp: z.string(),
   theme: z.enum(["light", "dark"]),
+  color_theme: PortalColorThemeSchema.default("ocean"),
   sales_enabled: z.boolean(),
   api_key_configured: z.boolean(),
   webhook_secret_configured: z.boolean(),
@@ -23,6 +77,7 @@ export interface PortalConfigInput {
   brand_name: string;
   whatsapp: string;
   theme: "light" | "dark";
+  color_theme: PortalColorTheme;
   sales_enabled: boolean;
   api_key: string;
   webhook_secret: string;
@@ -49,6 +104,9 @@ const messages: Record<string, string> = {
   invalid_slug:
     "Slug harus 3–50 karakter huruf kecil, angka atau tanda hubung.",
   invalid_configuration: "Periksa kembali konfigurasi portal.",
+  invalid_product_metadata: "Metadata profil akun tidak valid.",
+  invalid_tag: "Tag produk tidak valid.",
+  invalid_access_window: "Durasi lihat akun tidak valid.",
   media_in_use: "Gambar masih digunakan dan tidak dapat dihapus.",
   media_quota_exceeded: "Kuota 100 gambar telah penuh.",
 };

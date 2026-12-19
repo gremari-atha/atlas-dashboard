@@ -146,6 +146,191 @@ export function PortalListingEditor({
           onChange={(subject_ids) => change({ subject_ids })}
         />
       ) : null}
+      <Field>
+        <FieldLabel htmlFor="portal-access-window">
+          Durasi lihat akun (menit)
+        </FieldLabel>
+        <div className="relative max-w-56">
+          <Input
+            id="portal-access-window"
+            type="number"
+            min={1}
+            max={1440}
+            step={1}
+            inputMode="numeric"
+            value={
+              Number.isFinite(value.access_window_minutes)
+                ? value.access_window_minutes
+                : ""
+            }
+            onChange={(e) =>
+              change({
+                access_window_minutes:
+                  e.target.value === "" ? Number.NaN : Number(e.target.value),
+              })
+            }
+            className="pr-14"
+          />
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-medium text-muted-foreground">
+            menit
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Default 10 menit. Timer mulai saat pembeli menekan "Lihat akun",
+          tidak direset, dan perubahan tidak mengubah akses yang sudah terbuka.
+          Minimal 1, maksimal 1440 menit.
+        </p>
+      </Field>
+      <fieldset className="flex flex-col gap-3">
+        <legend>Tag produk</legend>
+        <p className="text-xs text-muted-foreground">
+          Maksimal 3 tag, masing-masing maksimal 24 karakter. Tampil di katalog
+          dan halaman detail produk, sejajar dengan durasi. Contoh: Paket 1
+          bulan.
+        </p>
+        {value.tags.map((tag, index) => (
+          <Field key={index}>
+            <FieldLabel htmlFor={`tag-${index}`}>Tag {index + 1}</FieldLabel>
+            <Input
+              id={`tag-${index}`}
+              value={tag}
+              maxLength={24}
+              onChange={(e) =>
+                change({
+                  tags: value.tags.map((item, i) =>
+                    i === index ? e.target.value : item,
+                  ),
+                })
+              }
+            />
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={index === 0}
+                onClick={() => {
+                  const tags = [...value.tags];
+                  [tags[index - 1], tags[index]] = [
+                    tags[index],
+                    tags[index - 1],
+                  ];
+                  change({ tags });
+                }}
+              >
+                Naikkan tag {index + 1}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  change({ tags: value.tags.filter((_, i) => i !== index) })
+                }
+              >
+                Hapus tag {index + 1}
+              </Button>
+            </div>
+          </Field>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={value.tags.length >= 3}
+          onClick={() => change({ tags: [...value.tags, ""] })}
+        >
+          Tambah tag
+        </Button>
+      </fieldset>
+      <fieldset className="flex flex-col gap-3">
+        <legend>Metadata profil akun</legend>
+        <p className="text-xs text-muted-foreground">
+          Maksimal 15 item. Isi judul tampilan dan key metadata dari profil akun
+          yang didapat; contoh Judul: PIN, Key: pin. Key yang tidak ditemukan
+          ditampilkan sebagai "-". Jangan menaruh password/OTP di sini.
+        </p>
+        {value.product_metadata.map((item, index) => (
+          <Field key={index}>
+            <FieldLabel htmlFor={`metadata-title-${index}`}>
+              Judul metadata {index + 1}
+            </FieldLabel>
+            <Input
+              id={`metadata-title-${index}`}
+              value={item.title}
+              maxLength={500}
+              onChange={(e) =>
+                change({
+                  product_metadata: value.product_metadata.map((entry, i) =>
+                    i === index
+                      ? { ...entry, title: e.target.value }
+                      : entry,
+                  ),
+                })
+              }
+            />
+            <FieldLabel htmlFor={`metadata-key-${index}`}>
+              Key metadata {index + 1}
+            </FieldLabel>
+            <Input
+              id={`metadata-key-${index}`}
+              value={item.metadata}
+              maxLength={500}
+              onChange={(e) =>
+                change({
+                  product_metadata: value.product_metadata.map((entry, i) =>
+                    i === index
+                      ? { ...entry, metadata: e.target.value }
+                      : entry,
+                  ),
+                })
+              }
+            />
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={index === 0}
+                onClick={() => {
+                  const metadata = [...value.product_metadata];
+                  [metadata[index - 1], metadata[index]] = [
+                    metadata[index],
+                    metadata[index - 1],
+                  ];
+                  change({ product_metadata: metadata });
+                }}
+              >
+                Naikkan metadata {index + 1}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  change({
+                    product_metadata: value.product_metadata.filter(
+                      (_, i) => i !== index,
+                    ),
+                  })
+                }
+              >
+                Hapus metadata {index + 1}
+              </Button>
+            </div>
+          </Field>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={value.product_metadata.length >= 15}
+          onClick={() =>
+            change({
+              product_metadata: [
+                ...value.product_metadata,
+                { title: "", metadata: "" },
+              ],
+            })
+          }
+        >
+          Tambah metadata
+        </Button>
+      </fieldset>
       <fieldset className="flex flex-col gap-3">
         <legend>Aturan pembelian</legend>
         {value.rules.map((rule, index) => (

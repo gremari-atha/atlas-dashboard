@@ -16,7 +16,8 @@ export interface StoredTenant {
 }
 
 export function getStoredTenant(): StoredTenant | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || typeof localStorage === "undefined")
+    return null;
   const tenant = localStorage.getItem(localStorageKey);
   if (!tenant) return null;
   try {

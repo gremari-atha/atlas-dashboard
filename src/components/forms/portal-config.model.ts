@@ -1,7 +1,8 @@
 import { z } from "zod";
-import type {
-  PortalConfig,
-  PortalConfigInput,
+import {
+  type PortalConfig,
+  type PortalConfigInput,
+  PortalColorThemeSchema,
 } from "@/services/portal.service";
 
 export const PortalFormSchema = z.object({
@@ -19,6 +20,7 @@ export const PortalFormSchema = z.object({
       "Gunakan nomor WhatsApp internasional, misalnya +628123456789",
     ),
   theme: z.enum(["light", "dark"]),
+  color_theme: PortalColorThemeSchema,
   sales_enabled: z.boolean(),
   api_key: z.string().max(4096),
   webhook_secret: z.string().max(4096),
@@ -36,6 +38,7 @@ export function portalFormValues(saved: PortalConfig): PortalFormValues {
     brand_name: saved.brand_name,
     whatsapp: saved.whatsapp,
     theme: saved.theme,
+    color_theme: saved.color_theme,
     sales_enabled: saved.sales_enabled,
     api_key: "",
     webhook_secret: "",

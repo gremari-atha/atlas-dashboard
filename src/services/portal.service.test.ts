@@ -13,6 +13,7 @@ const saved: PortalConfig = {
   brand_name: "Synthetic",
   whatsapp: "+628123456789",
   theme: "light",
+  color_theme: "indigo",
   sales_enabled: true,
   api_key_configured: true,
   webhook_secret_configured: true,
@@ -41,6 +42,20 @@ describe("portal configuration boundary", () => {
       webhook_secret: "",
       revision: 4,
     });
+  });
+  it("defaults an older portal response without a color theme to Samudra", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          data: {
+            ...saved,
+            color_theme: undefined,
+          },
+        }),
+      ),
+    );
+    expect((await getPortal()).color_theme).toBe("ocean");
   });
   it("keeps blank secrets, original saved slug and exact revision in edits", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: saved }));

@@ -12,6 +12,9 @@ export const emptyPortalListing = (): PortalListing => ({
   subject_ids: [],
   rules: [],
   login_steps: [],
+  product_metadata: [],
+  tags: [],
+  access_window_minutes: 10,
   revision: 0,
 });
 export const PortalListingSchema = z
@@ -32,6 +35,36 @@ export const PortalListingSchema = z
         }),
       )
       .max(100),
+    product_metadata: z
+      .array(
+        z.object({
+          title: z
+            .string()
+            .trim()
+            .min(1, "Judul metadata wajib diisi")
+            .max(500, "Judul metadata maksimal 500 karakter"),
+          metadata: z
+            .string()
+            .trim()
+            .min(1, "Key metadata wajib diisi")
+            .max(500, "Key metadata maksimal 500 karakter"),
+        }),
+      )
+      .max(15, "Maksimal 15 metadata profil akun"),
+    tags: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, "Tag wajib diisi")
+          .max(24, "Tag maksimal 24 karakter"),
+      )
+      .max(3, "Maksimal 3 tag produk"),
+    access_window_minutes: z
+      .number({ error: "Durasi lihat akun harus berupa angka" })
+      .int("Durasi lihat akun harus bilangan bulat")
+      .min(1, "Durasi lihat akun minimal 1 menit")
+      .max(1440, "Durasi lihat akun maksimal 1440 menit"),
     revision: z.number(),
   })
   .refine((v) => !v.enable_inbox || v.subject_ids.length > 0, {

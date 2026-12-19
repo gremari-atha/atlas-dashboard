@@ -112,8 +112,10 @@ export function PlatformProductForm({
                       />
                       {field.state.meta.errors.length ? (
                         <p role="alert">
-                          Periksa panduan, aturan dan subject inbox. Semua
-                          judul/deskripsi wajib diisi.
+                          Periksa panduan, aturan, metadata, tag, durasi lihat
+                          akun dan subject inbox. Semua judul/deskripsi wajib
+                          diisi; metadata maksimal 15 item, tag maksimal 3,
+                          durasi 1–1440 menit.
                         </p>
                       ) : null}
                     </FieldGroup>
@@ -146,8 +148,8 @@ export function PlatformProductForm({
               !valid && attempts ? (
                 <p role="alert">
                   Periksa isian listing. Platform, nama dan varian wajib diisi;
-                  aturan/panduan tidak boleh kosong dan inbox memerlukan
-                  subject.
+                  aturan/panduan/metadata/tag tidak boleh kosong, durasi lihat
+                  akun 1–1440 menit dan inbox memerlukan subject.
                 </p>
               ) : null
             }
