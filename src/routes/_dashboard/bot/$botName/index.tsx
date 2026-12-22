@@ -57,11 +57,11 @@ import type {
   FieldSchema,
   ModuleConfig,
 } from "@/types/config.type";
-import { AttentionTab } from "./-components/attention-tab";
+import { AttentionTab } from "../-components/attention-tab";
 
 type BotTab = "console" | "konfigurasi" | "tindakan";
 
-export const Route = createFileRoute("/_dashboard/bot/$botName")({
+export const Route = createFileRoute("/_dashboard/bot/$botName/")({
   validateSearch: (
     search: Record<string, unknown>,
   ): { tab?: BotTab; request?: string } => {

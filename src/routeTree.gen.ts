@@ -15,7 +15,6 @@ import { Route as DashboardIndexRouteImport } from './routes/_dashboard/index'
 import { Route as DashboardAccountIndexRouteImport } from './routes/_dashboard/account/index'
 import { Route as DashboardAccountCreateRouteImport } from './routes/_dashboard/account/create'
 import { Route as DashboardBotIndexRouteImport } from './routes/_dashboard/bot/index'
-import { Route as DashboardBotBotNameRouteImport } from './routes/_dashboard/bot/$botName'
 import { Route as DashboardBotCommandProgressRouteImport } from './routes/_dashboard/bot/command-progress'
 import { Route as DashboardEmailMessageIndexRouteImport } from './routes/_dashboard/email-message/index'
 import { Route as DashboardEmailSubjectIndexRouteImport } from './routes/_dashboard/email-subject/index'
@@ -37,6 +36,8 @@ import { Route as DashboardProductCreateRouteImport } from './routes/_dashboard/
 import { Route as DashboardPromoIndexRouteImport } from './routes/_dashboard/promo/index'
 import { Route as DashboardTransactionIndexRouteImport } from './routes/_dashboard/transaction/index'
 import { Route as DashboardTransactionCreateRouteImport } from './routes/_dashboard/transaction/create'
+import { Route as DashboardBotBotNameIndexRouteImport } from './routes/_dashboard/bot/$botName/index'
+import { Route as DashboardBotBotNameLiveAssistRouteImport } from './routes/_dashboard/bot/$botName/live-assist'
 import { Route as DashboardEmailConnectIdRouteImport } from './routes/_dashboard/email/connect.$id'
 
 const DashboardRoute = DashboardRouteImport.update({
@@ -66,11 +67,6 @@ const DashboardAccountCreateRoute = DashboardAccountCreateRouteImport.update({
 const DashboardBotIndexRoute = DashboardBotIndexRouteImport.update({
   id: '/bot/',
   path: '/bot/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardBotBotNameRoute = DashboardBotBotNameRouteImport.update({
-  id: '/bot/$botName',
-  path: '/bot/$botName',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardBotCommandProgressRoute =
@@ -187,6 +183,18 @@ const DashboardTransactionCreateRoute =
     path: '/transaction/create',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardBotBotNameIndexRoute =
+  DashboardBotBotNameIndexRouteImport.update({
+    id: '/bot/$botName/',
+    path: '/bot/$botName/',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardBotBotNameLiveAssistRoute =
+  DashboardBotBotNameLiveAssistRouteImport.update({
+    id: '/bot/$botName/live-assist',
+    path: '/bot/$botName/live-assist',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardEmailConnectIdRoute = DashboardEmailConnectIdRouteImport.update({
   id: '/email/connect/$id',
   path: '/email/connect/$id',
@@ -197,7 +205,6 @@ export interface FileRoutesByFullPath {
   '/': typeof DashboardIndexRoute
   '/login': typeof LoginRoute
   '/account/create': typeof DashboardAccountCreateRoute
-  '/bot/$botName': typeof DashboardBotBotNameRoute
   '/bot/command-progress': typeof DashboardBotCommandProgressRoute
   '/email-subject/$id': typeof DashboardEmailSubjectIdRoute
   '/email-subject/create': typeof DashboardEmailSubjectCreateRoute
@@ -221,13 +228,14 @@ export interface FileRoutesByFullPath {
   '/product/': typeof DashboardProductIndexRoute
   '/promo/': typeof DashboardPromoIndexRoute
   '/transaction/': typeof DashboardTransactionIndexRoute
+  '/bot/$botName/live-assist': typeof DashboardBotBotNameLiveAssistRoute
   '/email/connect/$id': typeof DashboardEmailConnectIdRoute
+  '/bot/$botName/': typeof DashboardBotBotNameIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/': typeof DashboardIndexRoute
   '/account/create': typeof DashboardAccountCreateRoute
-  '/bot/$botName': typeof DashboardBotBotNameRoute
   '/bot/command-progress': typeof DashboardBotCommandProgressRoute
   '/email-subject/$id': typeof DashboardEmailSubjectIdRoute
   '/email-subject/create': typeof DashboardEmailSubjectCreateRoute
@@ -251,7 +259,9 @@ export interface FileRoutesByTo {
   '/product': typeof DashboardProductIndexRoute
   '/promo': typeof DashboardPromoIndexRoute
   '/transaction': typeof DashboardTransactionIndexRoute
+  '/bot/$botName/live-assist': typeof DashboardBotBotNameLiveAssistRoute
   '/email/connect/$id': typeof DashboardEmailConnectIdRoute
+  '/bot/$botName': typeof DashboardBotBotNameIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -259,7 +269,6 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_dashboard/': typeof DashboardIndexRoute
   '/_dashboard/account/create': typeof DashboardAccountCreateRoute
-  '/_dashboard/bot/$botName': typeof DashboardBotBotNameRoute
   '/_dashboard/bot/command-progress': typeof DashboardBotCommandProgressRoute
   '/_dashboard/email-subject/$id': typeof DashboardEmailSubjectIdRoute
   '/_dashboard/email-subject/create': typeof DashboardEmailSubjectCreateRoute
@@ -283,7 +292,9 @@ export interface FileRoutesById {
   '/_dashboard/product/': typeof DashboardProductIndexRoute
   '/_dashboard/promo/': typeof DashboardPromoIndexRoute
   '/_dashboard/transaction/': typeof DashboardTransactionIndexRoute
+  '/_dashboard/bot/$botName/live-assist': typeof DashboardBotBotNameLiveAssistRoute
   '/_dashboard/email/connect/$id': typeof DashboardEmailConnectIdRoute
+  '/_dashboard/bot/$botName/': typeof DashboardBotBotNameIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -291,7 +302,6 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/account/create'
-    | '/bot/$botName'
     | '/bot/command-progress'
     | '/email-subject/$id'
     | '/email-subject/create'
@@ -315,13 +325,14 @@ export interface FileRouteTypes {
     | '/product/'
     | '/promo/'
     | '/transaction/'
+    | '/bot/$botName/live-assist'
     | '/email/connect/$id'
+    | '/bot/$botName/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/'
     | '/account/create'
-    | '/bot/$botName'
     | '/bot/command-progress'
     | '/email-subject/$id'
     | '/email-subject/create'
@@ -345,14 +356,15 @@ export interface FileRouteTypes {
     | '/product'
     | '/promo'
     | '/transaction'
+    | '/bot/$botName/live-assist'
     | '/email/connect/$id'
+    | '/bot/$botName'
   id:
     | '__root__'
     | '/_dashboard'
     | '/login'
     | '/_dashboard/'
     | '/_dashboard/account/create'
-    | '/_dashboard/bot/$botName'
     | '/_dashboard/bot/command-progress'
     | '/_dashboard/email-subject/$id'
     | '/_dashboard/email-subject/create'
@@ -376,7 +388,9 @@ export interface FileRouteTypes {
     | '/_dashboard/product/'
     | '/_dashboard/promo/'
     | '/_dashboard/transaction/'
+    | '/_dashboard/bot/$botName/live-assist'
     | '/_dashboard/email/connect/$id'
+    | '/_dashboard/bot/$botName/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -426,13 +440,6 @@ declare module '@tanstack/react-router' {
       path: '/bot'
       fullPath: '/bot/'
       preLoaderRoute: typeof DashboardBotIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/bot/$botName': {
-      id: '/_dashboard/bot/$botName'
-      path: '/bot/$botName'
-      fullPath: '/bot/$botName'
-      preLoaderRoute: typeof DashboardBotBotNameRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/bot/command-progress': {
@@ -582,6 +589,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTransactionCreateRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/_dashboard/bot/$botName/': {
+      id: '/_dashboard/bot/$botName/'
+      path: '/bot/$botName'
+      fullPath: '/bot/$botName/'
+      preLoaderRoute: typeof DashboardBotBotNameIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/bot/$botName/live-assist': {
+      id: '/_dashboard/bot/$botName/live-assist'
+      path: '/bot/$botName/live-assist'
+      fullPath: '/bot/$botName/live-assist'
+      preLoaderRoute: typeof DashboardBotBotNameLiveAssistRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/_dashboard/email/connect/$id': {
       id: '/_dashboard/email/connect/$id'
       path: '/email/connect/$id'
@@ -595,7 +616,6 @@ declare module '@tanstack/react-router' {
 interface DashboardRouteChildren {
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardAccountCreateRoute: typeof DashboardAccountCreateRoute
-  DashboardBotBotNameRoute: typeof DashboardBotBotNameRoute
   DashboardBotCommandProgressRoute: typeof DashboardBotCommandProgressRoute
   DashboardEmailSubjectIdRoute: typeof DashboardEmailSubjectIdRoute
   DashboardEmailSubjectCreateRoute: typeof DashboardEmailSubjectCreateRoute
@@ -619,13 +639,14 @@ interface DashboardRouteChildren {
   DashboardProductIndexRoute: typeof DashboardProductIndexRoute
   DashboardPromoIndexRoute: typeof DashboardPromoIndexRoute
   DashboardTransactionIndexRoute: typeof DashboardTransactionIndexRoute
+  DashboardBotBotNameLiveAssistRoute: typeof DashboardBotBotNameLiveAssistRoute
   DashboardEmailConnectIdRoute: typeof DashboardEmailConnectIdRoute
+  DashboardBotBotNameIndexRoute: typeof DashboardBotBotNameIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardAccountCreateRoute: DashboardAccountCreateRoute,
-  DashboardBotBotNameRoute: DashboardBotBotNameRoute,
   DashboardBotCommandProgressRoute: DashboardBotCommandProgressRoute,
   DashboardEmailSubjectIdRoute: DashboardEmailSubjectIdRoute,
   DashboardEmailSubjectCreateRoute: DashboardEmailSubjectCreateRoute,
@@ -649,7 +670,9 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProductIndexRoute: DashboardProductIndexRoute,
   DashboardPromoIndexRoute: DashboardPromoIndexRoute,
   DashboardTransactionIndexRoute: DashboardTransactionIndexRoute,
+  DashboardBotBotNameLiveAssistRoute: DashboardBotBotNameLiveAssistRoute,
   DashboardEmailConnectIdRoute: DashboardEmailConnectIdRoute,
+  DashboardBotBotNameIndexRoute: DashboardBotBotNameIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
