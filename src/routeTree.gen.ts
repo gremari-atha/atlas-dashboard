@@ -9,43 +9,43 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardRouteImport } from './routes/_dashboard'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardIndexRouteImport } from './routes/_dashboard/index'
-import { Route as DashboardTransactionIndexRouteImport } from './routes/_dashboard/transaction/index'
-import { Route as DashboardPromoIndexRouteImport } from './routes/_dashboard/promo/index'
-import { Route as DashboardProductIndexRouteImport } from './routes/_dashboard/product/index'
-import { Route as DashboardPortalIndexRouteImport } from './routes/_dashboard/portal/index'
-import { Route as DashboardPlatformProductIndexRouteImport } from './routes/_dashboard/platform-product/index'
-import { Route as DashboardOtpIndexRouteImport } from './routes/_dashboard/otp/index'
-import { Route as DashboardMediaIndexRouteImport } from './routes/_dashboard/media/index'
-import { Route as DashboardExpenseIndexRouteImport } from './routes/_dashboard/expense/index'
-import { Route as DashboardEmailIndexRouteImport } from './routes/_dashboard/email/index'
-import { Route as DashboardEmailSubjectIndexRouteImport } from './routes/_dashboard/email-subject/index'
-import { Route as DashboardEmailMessageIndexRouteImport } from './routes/_dashboard/email-message/index'
-import { Route as DashboardBotIndexRouteImport } from './routes/_dashboard/bot/index'
 import { Route as DashboardAccountIndexRouteImport } from './routes/_dashboard/account/index'
-import { Route as DashboardTransactionCreateRouteImport } from './routes/_dashboard/transaction/create'
-import { Route as DashboardProductCreateRouteImport } from './routes/_dashboard/product/create'
-import { Route as DashboardPlatformProductCreateRouteImport } from './routes/_dashboard/platform-product/create'
-import { Route as DashboardPlatformProductIdRouteImport } from './routes/_dashboard/platform-product/$id'
-import { Route as DashboardExpenseCreateRouteImport } from './routes/_dashboard/expense/create'
-import { Route as DashboardEmailCreateRouteImport } from './routes/_dashboard/email/create'
-import { Route as DashboardEmailIdRouteImport } from './routes/_dashboard/email/$id'
-import { Route as DashboardEmailSubjectCreateRouteImport } from './routes/_dashboard/email-subject/create'
-import { Route as DashboardEmailSubjectIdRouteImport } from './routes/_dashboard/email-subject/$id'
-import { Route as DashboardBotCommandProgressRouteImport } from './routes/_dashboard/bot/command-progress'
-import { Route as DashboardBotBotNameRouteImport } from './routes/_dashboard/bot/$botName'
 import { Route as DashboardAccountCreateRouteImport } from './routes/_dashboard/account/create'
+import { Route as DashboardBotIndexRouteImport } from './routes/_dashboard/bot/index'
+import { Route as DashboardBotBotNameRouteImport } from './routes/_dashboard/bot/$botName'
+import { Route as DashboardBotCommandProgressRouteImport } from './routes/_dashboard/bot/command-progress'
+import { Route as DashboardEmailMessageIndexRouteImport } from './routes/_dashboard/email-message/index'
+import { Route as DashboardEmailSubjectIndexRouteImport } from './routes/_dashboard/email-subject/index'
+import { Route as DashboardEmailSubjectIdRouteImport } from './routes/_dashboard/email-subject/$id'
+import { Route as DashboardEmailSubjectCreateRouteImport } from './routes/_dashboard/email-subject/create'
+import { Route as DashboardEmailIndexRouteImport } from './routes/_dashboard/email/index'
+import { Route as DashboardEmailIdRouteImport } from './routes/_dashboard/email/$id'
+import { Route as DashboardEmailCreateRouteImport } from './routes/_dashboard/email/create'
+import { Route as DashboardExpenseIndexRouteImport } from './routes/_dashboard/expense/index'
+import { Route as DashboardExpenseCreateRouteImport } from './routes/_dashboard/expense/create'
+import { Route as DashboardMediaIndexRouteImport } from './routes/_dashboard/media/index'
+import { Route as DashboardOtpIndexRouteImport } from './routes/_dashboard/otp/index'
+import { Route as DashboardPlatformProductIndexRouteImport } from './routes/_dashboard/platform-product/index'
+import { Route as DashboardPlatformProductIdRouteImport } from './routes/_dashboard/platform-product/$id'
+import { Route as DashboardPlatformProductCreateRouteImport } from './routes/_dashboard/platform-product/create'
+import { Route as DashboardPortalIndexRouteImport } from './routes/_dashboard/portal/index'
+import { Route as DashboardProductIndexRouteImport } from './routes/_dashboard/product/index'
+import { Route as DashboardProductCreateRouteImport } from './routes/_dashboard/product/create'
+import { Route as DashboardPromoIndexRouteImport } from './routes/_dashboard/promo/index'
+import { Route as DashboardTransactionIndexRouteImport } from './routes/_dashboard/transaction/index'
+import { Route as DashboardTransactionCreateRouteImport } from './routes/_dashboard/transaction/create'
 import { Route as DashboardEmailConnectIdRouteImport } from './routes/_dashboard/email/connect.$id'
 
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/_dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/_dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -53,122 +53,24 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardTransactionIndexRoute =
-  DashboardTransactionIndexRouteImport.update({
-    id: '/transaction/',
-    path: '/transaction/',
-    getParentRoute: () => DashboardRoute,
-  } as any)
-const DashboardPromoIndexRoute = DashboardPromoIndexRouteImport.update({
-  id: '/promo/',
-  path: '/promo/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardProductIndexRoute = DashboardProductIndexRouteImport.update({
-  id: '/product/',
-  path: '/product/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardPortalIndexRoute = DashboardPortalIndexRouteImport.update({
-  id: '/portal/',
-  path: '/portal/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardPlatformProductIndexRoute =
-  DashboardPlatformProductIndexRouteImport.update({
-    id: '/platform-product/',
-    path: '/platform-product/',
-    getParentRoute: () => DashboardRoute,
-  } as any)
-const DashboardOtpIndexRoute = DashboardOtpIndexRouteImport.update({
-  id: '/otp/',
-  path: '/otp/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardMediaIndexRoute = DashboardMediaIndexRouteImport.update({
-  id: '/media/',
-  path: '/media/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardExpenseIndexRoute = DashboardExpenseIndexRouteImport.update({
-  id: '/expense/',
-  path: '/expense/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardEmailIndexRoute = DashboardEmailIndexRouteImport.update({
-  id: '/email/',
-  path: '/email/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardEmailSubjectIndexRoute =
-  DashboardEmailSubjectIndexRouteImport.update({
-    id: '/email-subject/',
-    path: '/email-subject/',
-    getParentRoute: () => DashboardRoute,
-  } as any)
-const DashboardEmailMessageIndexRoute =
-  DashboardEmailMessageIndexRouteImport.update({
-    id: '/email-message/',
-    path: '/email-message/',
-    getParentRoute: () => DashboardRoute,
-  } as any)
-const DashboardBotIndexRoute = DashboardBotIndexRouteImport.update({
-  id: '/bot/',
-  path: '/bot/',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardAccountIndexRoute = DashboardAccountIndexRouteImport.update({
   id: '/account/',
   path: '/account/',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardTransactionCreateRoute =
-  DashboardTransactionCreateRouteImport.update({
-    id: '/transaction/create',
-    path: '/transaction/create',
-    getParentRoute: () => DashboardRoute,
-  } as any)
-const DashboardProductCreateRoute = DashboardProductCreateRouteImport.update({
-  id: '/product/create',
-  path: '/product/create',
+const DashboardAccountCreateRoute = DashboardAccountCreateRouteImport.update({
+  id: '/account/create',
+  path: '/account/create',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardPlatformProductCreateRoute =
-  DashboardPlatformProductCreateRouteImport.update({
-    id: '/platform-product/create',
-    path: '/platform-product/create',
-    getParentRoute: () => DashboardRoute,
-  } as any)
-const DashboardPlatformProductIdRoute =
-  DashboardPlatformProductIdRouteImport.update({
-    id: '/platform-product/$id',
-    path: '/platform-product/$id',
-    getParentRoute: () => DashboardRoute,
-  } as any)
-const DashboardExpenseCreateRoute = DashboardExpenseCreateRouteImport.update({
-  id: '/expense/create',
-  path: '/expense/create',
+const DashboardBotIndexRoute = DashboardBotIndexRouteImport.update({
+  id: '/bot/',
+  path: '/bot/',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardEmailCreateRoute = DashboardEmailCreateRouteImport.update({
-  id: '/email/create',
-  path: '/email/create',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardEmailIdRoute = DashboardEmailIdRouteImport.update({
-  id: '/email/$id',
-  path: '/email/$id',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardEmailSubjectCreateRoute =
-  DashboardEmailSubjectCreateRouteImport.update({
-    id: '/email-subject/create',
-    path: '/email-subject/create',
-    getParentRoute: () => DashboardRoute,
-  } as any)
-const DashboardEmailSubjectIdRoute = DashboardEmailSubjectIdRouteImport.update({
-  id: '/email-subject/$id',
-  path: '/email-subject/$id',
+const DashboardBotBotNameRoute = DashboardBotBotNameRouteImport.update({
+  id: '/bot/$botName',
+  path: '/bot/$botName',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardBotCommandProgressRoute =
@@ -177,16 +79,114 @@ const DashboardBotCommandProgressRoute =
     path: '/bot/command-progress',
     getParentRoute: () => DashboardRoute,
   } as any)
-const DashboardBotBotNameRoute = DashboardBotBotNameRouteImport.update({
-  id: '/bot/$botName',
-  path: '/bot/$botName',
+const DashboardEmailMessageIndexRoute =
+  DashboardEmailMessageIndexRouteImport.update({
+    id: '/email-message/',
+    path: '/email-message/',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardEmailSubjectIndexRoute =
+  DashboardEmailSubjectIndexRouteImport.update({
+    id: '/email-subject/',
+    path: '/email-subject/',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardEmailSubjectIdRoute = DashboardEmailSubjectIdRouteImport.update({
+  id: '/email-subject/$id',
+  path: '/email-subject/$id',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardAccountCreateRoute = DashboardAccountCreateRouteImport.update({
-  id: '/account/create',
-  path: '/account/create',
+const DashboardEmailSubjectCreateRoute =
+  DashboardEmailSubjectCreateRouteImport.update({
+    id: '/email-subject/create',
+    path: '/email-subject/create',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardEmailIndexRoute = DashboardEmailIndexRouteImport.update({
+  id: '/email/',
+  path: '/email/',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardEmailIdRoute = DashboardEmailIdRouteImport.update({
+  id: '/email/$id',
+  path: '/email/$id',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardEmailCreateRoute = DashboardEmailCreateRouteImport.update({
+  id: '/email/create',
+  path: '/email/create',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardExpenseIndexRoute = DashboardExpenseIndexRouteImport.update({
+  id: '/expense/',
+  path: '/expense/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardExpenseCreateRoute = DashboardExpenseCreateRouteImport.update({
+  id: '/expense/create',
+  path: '/expense/create',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardMediaIndexRoute = DashboardMediaIndexRouteImport.update({
+  id: '/media/',
+  path: '/media/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardOtpIndexRoute = DashboardOtpIndexRouteImport.update({
+  id: '/otp/',
+  path: '/otp/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPlatformProductIndexRoute =
+  DashboardPlatformProductIndexRouteImport.update({
+    id: '/platform-product/',
+    path: '/platform-product/',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardPlatformProductIdRoute =
+  DashboardPlatformProductIdRouteImport.update({
+    id: '/platform-product/$id',
+    path: '/platform-product/$id',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardPlatformProductCreateRoute =
+  DashboardPlatformProductCreateRouteImport.update({
+    id: '/platform-product/create',
+    path: '/platform-product/create',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardPortalIndexRoute = DashboardPortalIndexRouteImport.update({
+  id: '/portal/',
+  path: '/portal/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProductIndexRoute = DashboardProductIndexRouteImport.update({
+  id: '/product/',
+  path: '/product/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProductCreateRoute = DashboardProductCreateRouteImport.update({
+  id: '/product/create',
+  path: '/product/create',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPromoIndexRoute = DashboardPromoIndexRouteImport.update({
+  id: '/promo/',
+  path: '/promo/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardTransactionIndexRoute =
+  DashboardTransactionIndexRouteImport.update({
+    id: '/transaction/',
+    path: '/transaction/',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardTransactionCreateRoute =
+  DashboardTransactionCreateRouteImport.update({
+    id: '/transaction/create',
+    path: '/transaction/create',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardEmailConnectIdRoute = DashboardEmailConnectIdRouteImport.update({
   id: '/email/connect/$id',
   path: '/email/connect/$id',
@@ -386,18 +386,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_dashboard': {
       id: '/_dashboard'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/': {
@@ -407,81 +407,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/transaction/': {
-      id: '/_dashboard/transaction/'
-      path: '/transaction'
-      fullPath: '/transaction/'
-      preLoaderRoute: typeof DashboardTransactionIndexRouteImport
+    '/_dashboard/account/': {
+      id: '/_dashboard/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof DashboardAccountIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/promo/': {
-      id: '/_dashboard/promo/'
-      path: '/promo'
-      fullPath: '/promo/'
-      preLoaderRoute: typeof DashboardPromoIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/product/': {
-      id: '/_dashboard/product/'
-      path: '/product'
-      fullPath: '/product/'
-      preLoaderRoute: typeof DashboardProductIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/portal/': {
-      id: '/_dashboard/portal/'
-      path: '/portal'
-      fullPath: '/portal/'
-      preLoaderRoute: typeof DashboardPortalIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/platform-product/': {
-      id: '/_dashboard/platform-product/'
-      path: '/platform-product'
-      fullPath: '/platform-product/'
-      preLoaderRoute: typeof DashboardPlatformProductIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/otp/': {
-      id: '/_dashboard/otp/'
-      path: '/otp'
-      fullPath: '/otp/'
-      preLoaderRoute: typeof DashboardOtpIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/media/': {
-      id: '/_dashboard/media/'
-      path: '/media'
-      fullPath: '/media/'
-      preLoaderRoute: typeof DashboardMediaIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/expense/': {
-      id: '/_dashboard/expense/'
-      path: '/expense'
-      fullPath: '/expense/'
-      preLoaderRoute: typeof DashboardExpenseIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/email/': {
-      id: '/_dashboard/email/'
-      path: '/email'
-      fullPath: '/email/'
-      preLoaderRoute: typeof DashboardEmailIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/email-subject/': {
-      id: '/_dashboard/email-subject/'
-      path: '/email-subject'
-      fullPath: '/email-subject/'
-      preLoaderRoute: typeof DashboardEmailSubjectIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/email-message/': {
-      id: '/_dashboard/email-message/'
-      path: '/email-message'
-      fullPath: '/email-message/'
-      preLoaderRoute: typeof DashboardEmailMessageIndexRouteImport
+    '/_dashboard/account/create': {
+      id: '/_dashboard/account/create'
+      path: '/account/create'
+      fullPath: '/account/create'
+      preLoaderRoute: typeof DashboardAccountCreateRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/bot/': {
@@ -491,74 +428,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardBotIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/account/': {
-      id: '/_dashboard/account/'
-      path: '/account'
-      fullPath: '/account/'
-      preLoaderRoute: typeof DashboardAccountIndexRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/transaction/create': {
-      id: '/_dashboard/transaction/create'
-      path: '/transaction/create'
-      fullPath: '/transaction/create'
-      preLoaderRoute: typeof DashboardTransactionCreateRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/product/create': {
-      id: '/_dashboard/product/create'
-      path: '/product/create'
-      fullPath: '/product/create'
-      preLoaderRoute: typeof DashboardProductCreateRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/platform-product/create': {
-      id: '/_dashboard/platform-product/create'
-      path: '/platform-product/create'
-      fullPath: '/platform-product/create'
-      preLoaderRoute: typeof DashboardPlatformProductCreateRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/platform-product/$id': {
-      id: '/_dashboard/platform-product/$id'
-      path: '/platform-product/$id'
-      fullPath: '/platform-product/$id'
-      preLoaderRoute: typeof DashboardPlatformProductIdRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/expense/create': {
-      id: '/_dashboard/expense/create'
-      path: '/expense/create'
-      fullPath: '/expense/create'
-      preLoaderRoute: typeof DashboardExpenseCreateRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/email/create': {
-      id: '/_dashboard/email/create'
-      path: '/email/create'
-      fullPath: '/email/create'
-      preLoaderRoute: typeof DashboardEmailCreateRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/email/$id': {
-      id: '/_dashboard/email/$id'
-      path: '/email/$id'
-      fullPath: '/email/$id'
-      preLoaderRoute: typeof DashboardEmailIdRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/email-subject/create': {
-      id: '/_dashboard/email-subject/create'
-      path: '/email-subject/create'
-      fullPath: '/email-subject/create'
-      preLoaderRoute: typeof DashboardEmailSubjectCreateRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/_dashboard/email-subject/$id': {
-      id: '/_dashboard/email-subject/$id'
-      path: '/email-subject/$id'
-      fullPath: '/email-subject/$id'
-      preLoaderRoute: typeof DashboardEmailSubjectIdRouteImport
+    '/_dashboard/bot/$botName': {
+      id: '/_dashboard/bot/$botName'
+      path: '/bot/$botName'
+      fullPath: '/bot/$botName'
+      preLoaderRoute: typeof DashboardBotBotNameRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/bot/command-progress': {
@@ -568,18 +442,144 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardBotCommandProgressRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/bot/$botName': {
-      id: '/_dashboard/bot/$botName'
-      path: '/bot/$botName'
-      fullPath: '/bot/$botName'
-      preLoaderRoute: typeof DashboardBotBotNameRouteImport
+    '/_dashboard/email-message/': {
+      id: '/_dashboard/email-message/'
+      path: '/email-message'
+      fullPath: '/email-message/'
+      preLoaderRoute: typeof DashboardEmailMessageIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/_dashboard/account/create': {
-      id: '/_dashboard/account/create'
-      path: '/account/create'
-      fullPath: '/account/create'
-      preLoaderRoute: typeof DashboardAccountCreateRouteImport
+    '/_dashboard/email-subject/': {
+      id: '/_dashboard/email-subject/'
+      path: '/email-subject'
+      fullPath: '/email-subject/'
+      preLoaderRoute: typeof DashboardEmailSubjectIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/email-subject/$id': {
+      id: '/_dashboard/email-subject/$id'
+      path: '/email-subject/$id'
+      fullPath: '/email-subject/$id'
+      preLoaderRoute: typeof DashboardEmailSubjectIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/email-subject/create': {
+      id: '/_dashboard/email-subject/create'
+      path: '/email-subject/create'
+      fullPath: '/email-subject/create'
+      preLoaderRoute: typeof DashboardEmailSubjectCreateRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/email/': {
+      id: '/_dashboard/email/'
+      path: '/email'
+      fullPath: '/email/'
+      preLoaderRoute: typeof DashboardEmailIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/email/$id': {
+      id: '/_dashboard/email/$id'
+      path: '/email/$id'
+      fullPath: '/email/$id'
+      preLoaderRoute: typeof DashboardEmailIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/email/create': {
+      id: '/_dashboard/email/create'
+      path: '/email/create'
+      fullPath: '/email/create'
+      preLoaderRoute: typeof DashboardEmailCreateRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/expense/': {
+      id: '/_dashboard/expense/'
+      path: '/expense'
+      fullPath: '/expense/'
+      preLoaderRoute: typeof DashboardExpenseIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/expense/create': {
+      id: '/_dashboard/expense/create'
+      path: '/expense/create'
+      fullPath: '/expense/create'
+      preLoaderRoute: typeof DashboardExpenseCreateRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/media/': {
+      id: '/_dashboard/media/'
+      path: '/media'
+      fullPath: '/media/'
+      preLoaderRoute: typeof DashboardMediaIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/otp/': {
+      id: '/_dashboard/otp/'
+      path: '/otp'
+      fullPath: '/otp/'
+      preLoaderRoute: typeof DashboardOtpIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/platform-product/': {
+      id: '/_dashboard/platform-product/'
+      path: '/platform-product'
+      fullPath: '/platform-product/'
+      preLoaderRoute: typeof DashboardPlatformProductIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/platform-product/$id': {
+      id: '/_dashboard/platform-product/$id'
+      path: '/platform-product/$id'
+      fullPath: '/platform-product/$id'
+      preLoaderRoute: typeof DashboardPlatformProductIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/platform-product/create': {
+      id: '/_dashboard/platform-product/create'
+      path: '/platform-product/create'
+      fullPath: '/platform-product/create'
+      preLoaderRoute: typeof DashboardPlatformProductCreateRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/portal/': {
+      id: '/_dashboard/portal/'
+      path: '/portal'
+      fullPath: '/portal/'
+      preLoaderRoute: typeof DashboardPortalIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/product/': {
+      id: '/_dashboard/product/'
+      path: '/product'
+      fullPath: '/product/'
+      preLoaderRoute: typeof DashboardProductIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/product/create': {
+      id: '/_dashboard/product/create'
+      path: '/product/create'
+      fullPath: '/product/create'
+      preLoaderRoute: typeof DashboardProductCreateRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/promo/': {
+      id: '/_dashboard/promo/'
+      path: '/promo'
+      fullPath: '/promo/'
+      preLoaderRoute: typeof DashboardPromoIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/transaction/': {
+      id: '/_dashboard/transaction/'
+      path: '/transaction'
+      fullPath: '/transaction/'
+      preLoaderRoute: typeof DashboardTransactionIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/transaction/create': {
+      id: '/_dashboard/transaction/create'
+      path: '/transaction/create'
+      fullPath: '/transaction/create'
+      preLoaderRoute: typeof DashboardTransactionCreateRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_dashboard/email/connect/$id': {

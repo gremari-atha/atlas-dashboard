@@ -20,10 +20,11 @@ import {
   Receipt,
   ShieldCheck,
   Store,
-  Tag,
   Sun,
+  Tag,
   User,
 } from "lucide-react";
+import { AttentionToaster } from "@/components/attention-toaster";
 import { AtlasLogo } from "@/components/custom/atlas-logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -128,6 +129,7 @@ function RouteComponent() {
 
   return (
     <SidebarProvider>
+      <AttentionToaster />
       <Sidebar className="border-r border-border bg-card/60 backdrop-blur-md">
         <SidebarHeader className="py-5 px-4 border-b border-border/40">
           <SidebarMenu>

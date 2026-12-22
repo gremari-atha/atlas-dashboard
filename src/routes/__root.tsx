@@ -28,7 +28,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     <div className="flex h-screen w-full flex-col items-center justify-center gap-4 text-center p-6 bg-background">
       <AlertCircle className="size-12 text-destructive animate-bounce" />
       <h2 className="text-xl font-bold tracking-tight">Terjadi Kesalahan</h2>
-      <p className="text-sm text-muted-foreground max-w-md">{error.message}</p>
+      <p className="text-sm text-muted-foreground max-w-md">
+        {error instanceof Error ? error.message : String(error)}
+      </p>
     </div>
   ),
   pendingComponent: () => (

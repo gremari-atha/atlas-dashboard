@@ -57,13 +57,42 @@ import type {
   FieldSchema,
   ModuleConfig,
 } from "@/types/config.type";
+import { AttentionTab } from "./-components/attention-tab";
+
+type BotTab = "console" | "konfigurasi" | "tindakan";
 
 export const Route = createFileRoute("/_dashboard/bot/$botName")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: BotTab; request?: string } => {
+    const tab =
+      search.tab === "console" ||
+      search.tab === "konfigurasi" ||
+      search.tab === "tindakan"
+        ? search.tab
+        : undefined;
+    return {
+      tab,
+      request:
+        typeof search.request === "string" && search.request.length > 0
+          ? search.request
+          : undefined,
+    };
+  },
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const { botName } = Route.useParams();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const activeTab: BotTab = search.tab ?? "console";
+  const setActiveTab = (tab: BotTab) => {
+    navigate({
+      search: (prev) => ({ ...prev, tab }),
+      replace: true,
+    });
+  };
   const tenant = getStoredTenant();
   const tenantId = tenant?.id || "";
 
@@ -977,345 +1006,390 @@ function RouteComponent() {
         </div>
       </div>
 
+      {/* Tabs */}
+      <div className="flex items-center gap-1.5 border-b border-border/30 pb-2">
+        {(
+          [
+            ["console", "Console"],
+            ["konfigurasi", "Konfigurasi"],
+            ["tindakan", "Tindakan"],
+          ] as Array<[BotTab, string]>
+        ).map(([tab, label]) => (
+          <Button
+            key={tab}
+            variant={activeTab === tab ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab(tab)}
+            className="text-xs h-8 px-4 cursor-pointer"
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
       {/* Main Panels (Ordered Vertically) */}
       <div className="flex flex-col gap-6">
-        {/* Live Terminal Console (Top Card) */}
-        <Card className="border-border/40 shadow-sm bg-card/60 backdrop-blur-md flex flex-col">
-          <CardHeader className="pb-3 border-b border-border/30 flex flex-row justify-between items-center space-y-0">
-            <div>
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <Terminal className="size-4 text-primary" />
-                Live Terminal Console
-              </CardTitle>
-              <CardDescription className="text-[10px]">
-                Log real-time bot automasi.
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setLogs([])}
-                className="text-[10px] h-7 px-2 cursor-pointer text-muted-foreground"
-              >
-                Clear Console
-              </Button>
-              <Button
-                variant={autoScroll ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => setAutoScroll(!autoScroll)}
-                className="text-[10px] h-7 px-2 cursor-pointer text-muted-foreground"
-              >
-                Auto Scroll: {autoScroll ? "ON" : "OFF"}
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="p-4 bg-slate-950 text-slate-200 font-mono text-[11px] flex flex-col h-[400px]">
-            <div className="flex justify-center mb-2">
-              {hasMoreLogs && (
+        {activeTab === "console" && (
+          <>
+            {/* Live Terminal Console (Top Card) */}
+            <Card className="border-border/40 shadow-sm bg-card/60 backdrop-blur-md flex flex-col">
+              <CardHeader className="pb-3 border-b border-border/30 flex flex-row justify-between items-center space-y-0">
+                <div>
+                  <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                    <Terminal className="size-4 text-primary" />
+                    Live Terminal Console
+                  </CardTitle>
+                  <CardDescription className="text-[10px]">
+                    Log real-time bot automasi.
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setLogs([])}
+                    className="text-[10px] h-7 px-2 cursor-pointer text-muted-foreground"
+                  >
+                    Clear Console
+                  </Button>
+                  <Button
+                    variant={autoScroll ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setAutoScroll(!autoScroll)}
+                    className="text-[10px] h-7 px-2 cursor-pointer text-muted-foreground"
+                  >
+                    Auto Scroll: {autoScroll ? "ON" : "OFF"}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 bg-slate-950 text-slate-200 font-mono text-[11px] flex flex-col h-[400px]">
+                <div className="flex justify-center mb-2">
+                  {hasMoreLogs && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleLoadOlderLogs}
+                      disabled={isLoadingMoreLogs}
+                      className="h-6 px-3 text-[9px] border-slate-800 text-slate-400 hover:bg-slate-900 hover:text-slate-200 cursor-pointer"
+                    >
+                      {isLoadingMoreLogs
+                        ? "Memuat..."
+                        : "↑ Muat Log Sebelumnya"}
+                    </Button>
+                  )}
+                </div>
+
+                <ScrollArea
+                  className="h-[330px] pr-2"
+                  viewportRef={terminalViewportRef}
+                >
+                  <div className="space-y-1.5">
+                    {logs.length > 0 ? (
+                      logs.map((log) => (
+                        <div key={log.id} className="leading-relaxed break-all">
+                          <span className="text-slate-500 mr-2">
+                            [
+                            {formatDateIdStandard(log.created_at) ||
+                              "waktu tidak tersedia"}
+                            ]
+                          </span>
+                          <span
+                            className={`${getLogLevelColor(log.level)} mr-2 uppercase`}
+                          >
+                            [{log.level}]
+                          </span>
+                          <span className="text-slate-100">{log.message}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center text-slate-500 italic py-10">
+                        Tidak ada aktivitas log terekam
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          </>
+        )}
+
+        {activeTab === "konfigurasi" && (
+          <>
+            {/* GUI Config Editor (Bottom Card) */}
+            <Card className="border-border/40 shadow-sm bg-card/60 backdrop-blur-md flex flex-col">
+              <CardHeader className="pb-3 border-b border-border/30">
+                <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                  <Settings className="size-4 text-primary" />
+                  Panel Konfigurasi
+                </CardTitle>
+                <CardDescription className="text-[10px]">
+                  Editor GUI modul automasi. Nilai secret tersimpan tidak pernah
+                  ditampilkan.
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="p-4 space-y-5 flex-1">
+                {config ? (
+                  <>
+                    {/* Read only info block */}
+                    <div className="bg-amber-500/5 border border-amber-500/10 rounded-lg p-3 text-[10px] text-amber-500 flex items-start gap-2">
+                      <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
+                      <p>
+                        Nama bot, alamat endpoint API, dan kredensial
+                        autentikasi dikunci (Read-Only) secara sistem demi
+                        keselamatan sambungan.
+                      </p>
+                    </div>
+
+                    {/* Read Only App Settings */}
+                    <div className="space-y-3">
+                      <h3 className="text-xs font-bold text-foreground/80 uppercase tracking-wider">
+                        General (Read-Only)
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label className="text-[10px] text-muted-foreground">
+                            Nama Bot
+                          </Label>
+                          <Input
+                            value={config.app?.name || botName}
+                            disabled
+                            className="h-8 text-xs font-mono bg-muted/30"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[10px] text-muted-foreground">
+                            Mode Headless
+                          </Label>
+                          <Input
+                            value={String(config.app?.headless ?? true)}
+                            disabled
+                            className="h-8 text-xs font-mono bg-muted/30"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <Separator className="border-border/30" />
+
+                    {/* Modules Editor */}
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-bold text-foreground/80 uppercase tracking-wider flex justify-between items-center">
+                        Daftar Modul
+                        <Badge variant="outline" className="text-[9px]">
+                          {moduleEdits.length} Modul
+                        </Badge>
+                      </h3>
+
+                      {/* Modules List */}
+                      <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
+                        {moduleEdits.map((mod) => {
+                          const schema = configMetadata.modules.find(
+                            (s) => s.module === mod.module,
+                          );
+
+                          return (
+                            <div
+                              key={mod.name}
+                              className="border border-border/40 bg-muted/10 rounded-lg p-4 space-y-4 flex flex-col justify-between"
+                            >
+                              <div className="flex justify-between items-start">
+                                <div>
+                                  <span className="text-xs font-bold text-foreground">
+                                    {mod.name}
+                                  </span>
+                                  <span className="text-[9px] text-muted-foreground block font-mono">
+                                    Type: {mod.module}
+                                  </span>
+                                </div>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleRemoveModule(mod.name)}
+                                  className="size-7 text-destructive hover:bg-destructive/10 cursor-pointer"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </Button>
+                              </div>
+
+                              {/* Module enabled & named loop interval controls */}
+                              <div className="flex flex-wrap items-center gap-4 py-1.5 px-3 bg-background/40 border border-border/20 rounded-md">
+                                {schema?.loops?.map((loop) => (
+                                  <div
+                                    key={loop.name}
+                                    className="flex items-center gap-2"
+                                  >
+                                    <Label className="text-[10px] text-muted-foreground whitespace-nowrap">
+                                      {loop.label} (ms):
+                                    </Label>
+                                    <Input
+                                      type="number"
+                                      min={100}
+                                      max={86_400_000}
+                                      value={
+                                        mod.loop_intervals?.[loop.name] ??
+                                        loop.defaultIntervalMs
+                                      }
+                                      onChange={(e) =>
+                                        handleUpdateModuleInterval(
+                                          mod.name,
+                                          loop.name,
+                                          Number(e.target.value),
+                                        )
+                                      }
+                                      className="h-7 text-xs font-mono px-2 w-24"
+                                    />
+                                  </div>
+                                ))}
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="checkbox"
+                                    id={`enabled-${mod.name}`}
+                                    checked={mod.enabled !== false}
+                                    onChange={(e) =>
+                                      handleUpdateModuleEnabled(
+                                        mod.name,
+                                        e.target.checked,
+                                      )
+                                    }
+                                    className="size-3.5 rounded border-border cursor-pointer"
+                                  />
+                                  <Label
+                                    htmlFor={`enabled-${mod.name}`}
+                                    className="text-[10px] text-muted-foreground cursor-pointer select-none"
+                                  >
+                                    Enabled (Aktifkan Modul)
+                                  </Label>
+                                </div>
+                              </div>
+
+                              {/* Dynamic Schema-based or Fallback Editor Fields */}
+                              <div className="space-y-4 pt-2 border-t border-border/20 mt-1">
+                                {schema
+                                  ? schema.fields.map((field) =>
+                                      renderSchemaField(mod, field),
+                                    )
+                                  : renderFallbackEditor(mod)}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Add New Module Form */}
+                      <div className="border border-dashed border-border/60 bg-muted/5 rounded-lg p-3 space-y-3">
+                        <span className="text-[11px] font-semibold text-foreground/80 block">
+                          Tambah Modul Baru
+                        </span>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <Label className="text-[9px] text-muted-foreground">
+                              Nama Modul
+                            </Label>
+                            <Input
+                              placeholder="e.g. Shopee 1"
+                              value={newModuleName}
+                              onChange={(e) => setNewModuleName(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[9px] text-muted-foreground">
+                              Tipe Modul
+                            </Label>
+                            <Select
+                              value={newModuleType}
+                              onValueChange={setNewModuleType}
+                            >
+                              <SelectTrigger className="h-8 text-xs">
+                                <SelectValue placeholder="Pilih tipe..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem
+                                  value="shopee-order"
+                                  className="text-xs"
+                                >
+                                  Shopee Order
+                                </SelectItem>
+                                <SelectItem value="netflix" className="text-xs">
+                                  Netflix
+                                </SelectItem>
+                                <SelectItem
+                                  value="shopee-subaccount"
+                                  className="text-xs"
+                                >
+                                  Shopee Subaccount
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <div className="flex justify-end items-center gap-2">
+                          <Button
+                            size="sm"
+                            onClick={handleAddModule}
+                            className="h-7.5 text-[10px] cursor-pointer"
+                          >
+                            <Plus className="size-3 mr-1" /> Add
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-20 text-xs text-muted-foreground italic flex flex-col items-center gap-2">
+                    <Settings className="size-8 text-muted-foreground/40" />
+                    Konfigurasi belum dimuat. Klik tombol Muat Config saat
+                    diperlukan.
+                  </div>
+                )}
+              </CardContent>
+
+              <CardFooter className="border-t border-border/30 p-4 bg-muted/5 flex justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleLoadOlderLogs}
-                  disabled={isLoadingMoreLogs}
-                  className="h-6 px-3 text-[9px] border-slate-800 text-slate-400 hover:bg-slate-900 hover:text-slate-200 cursor-pointer"
+                  onClick={handleLoadConfig}
+                  disabled={!isWsConnected || isLoadingConfig || isSavingConfig}
+                  className="text-xs cursor-pointer h-9 px-4"
                 >
-                  {isLoadingMoreLogs ? "Memuat..." : "↑ Muat Log Sebelumnya"}
+                  {isLoadingConfig
+                    ? "Memuat..."
+                    : config
+                      ? "Muat Ulang Config"
+                      : "Muat Config"}
                 </Button>
-              )}
-            </div>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={handleSaveConfig}
+                  disabled={!config || isSavingConfig || isLoadingConfig}
+                  className="text-xs cursor-pointer h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/95"
+                >
+                  {isSavingConfig ? (
+                    <>
+                      <RefreshCw className="size-3.5 mr-1.5 animate-spin" />
+                      Menerapkan...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="size-3.5 mr-1.5" />
+                      Simpan & Terapkan
+                    </>
+                  )}
+                </Button>
+              </CardFooter>
+            </Card>
+          </>
+        )}
 
-            <ScrollArea
-              className="h-[330px] pr-2"
-              viewportRef={terminalViewportRef}
-            >
-              <div className="space-y-1.5">
-                {logs.length > 0 ? (
-                  logs.map((log) => (
-                    <div key={log.id} className="leading-relaxed break-all">
-                      <span className="text-slate-500 mr-2">
-                        [
-                        {formatDateIdStandard(log.created_at) ||
-                          "waktu tidak tersedia"}
-                        ]
-                      </span>
-                      <span
-                        className={`${getLogLevelColor(log.level)} mr-2 uppercase`}
-                      >
-                        [{log.level}]
-                      </span>
-                      <span className="text-slate-100">{log.message}</span>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center text-slate-500 italic py-10">
-                    Tidak ada aktivitas log terekam
-                  </div>
-                )}
-              </div>
-            </ScrollArea>
-          </CardContent>
-        </Card>
-
-        {/* GUI Config Editor (Bottom Card) */}
-        <Card className="border-border/40 shadow-sm bg-card/60 backdrop-blur-md flex flex-col">
-          <CardHeader className="pb-3 border-b border-border/30">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-              <Settings className="size-4 text-primary" />
-              Panel Konfigurasi
-            </CardTitle>
-            <CardDescription className="text-[10px]">
-              Editor GUI modul automasi. Nilai secret tersimpan tidak pernah
-              ditampilkan.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="p-4 space-y-5 flex-1">
-            {config ? (
-              <>
-                {/* Read only info block */}
-                <div className="bg-amber-500/5 border border-amber-500/10 rounded-lg p-3 text-[10px] text-amber-500 flex items-start gap-2">
-                  <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
-                  <p>
-                    Nama bot, alamat endpoint API, dan kredensial autentikasi
-                    dikunci (Read-Only) secara sistem demi keselamatan
-                    sambungan.
-                  </p>
-                </div>
-
-                {/* Read Only App Settings */}
-                <div className="space-y-3">
-                  <h3 className="text-xs font-bold text-foreground/80 uppercase tracking-wider">
-                    General (Read-Only)
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <Label className="text-[10px] text-muted-foreground">
-                        Nama Bot
-                      </Label>
-                      <Input
-                        value={config.app?.name || botName}
-                        disabled
-                        className="h-8 text-xs font-mono bg-muted/30"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] text-muted-foreground">
-                        Mode Headless
-                      </Label>
-                      <Input
-                        value={String(config.app?.headless ?? true)}
-                        disabled
-                        className="h-8 text-xs font-mono bg-muted/30"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <Separator className="border-border/30" />
-
-                {/* Modules Editor */}
-                <div className="space-y-4">
-                  <h3 className="text-xs font-bold text-foreground/80 uppercase tracking-wider flex justify-between items-center">
-                    Daftar Modul
-                    <Badge variant="outline" className="text-[9px]">
-                      {moduleEdits.length} Modul
-                    </Badge>
-                  </h3>
-
-                  {/* Modules List */}
-                  <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
-                    {moduleEdits.map((mod) => {
-                      const schema = configMetadata.modules.find(
-                        (s) => s.module === mod.module,
-                      );
-
-                      return (
-                        <div
-                          key={mod.name}
-                          className="border border-border/40 bg-muted/10 rounded-lg p-4 space-y-4 flex flex-col justify-between"
-                        >
-                          <div className="flex justify-between items-start">
-                            <div>
-                              <span className="text-xs font-bold text-foreground">
-                                {mod.name}
-                              </span>
-                              <span className="text-[9px] text-muted-foreground block font-mono">
-                                Type: {mod.module}
-                              </span>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleRemoveModule(mod.name)}
-                              className="size-7 text-destructive hover:bg-destructive/10 cursor-pointer"
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </div>
-
-                          {/* Module enabled & named loop interval controls */}
-                          <div className="flex flex-wrap items-center gap-4 py-1.5 px-3 bg-background/40 border border-border/20 rounded-md">
-                            {schema?.loops?.map((loop) => (
-                              <div
-                                key={loop.name}
-                                className="flex items-center gap-2"
-                              >
-                                <Label className="text-[10px] text-muted-foreground whitespace-nowrap">
-                                  {loop.label} (ms):
-                                </Label>
-                                <Input
-                                  type="number"
-                                  min={100}
-                                  max={86_400_000}
-                                  value={
-                                    mod.loop_intervals?.[loop.name] ??
-                                    loop.defaultIntervalMs
-                                  }
-                                  onChange={(e) =>
-                                    handleUpdateModuleInterval(
-                                      mod.name,
-                                      loop.name,
-                                      Number(e.target.value),
-                                    )
-                                  }
-                                  className="h-7 text-xs font-mono px-2 w-24"
-                                />
-                              </div>
-                            ))}
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="checkbox"
-                                id={`enabled-${mod.name}`}
-                                checked={mod.enabled !== false}
-                                onChange={(e) =>
-                                  handleUpdateModuleEnabled(
-                                    mod.name,
-                                    e.target.checked,
-                                  )
-                                }
-                                className="size-3.5 rounded border-border cursor-pointer"
-                              />
-                              <Label
-                                htmlFor={`enabled-${mod.name}`}
-                                className="text-[10px] text-muted-foreground cursor-pointer select-none"
-                              >
-                                Enabled (Aktifkan Modul)
-                              </Label>
-                            </div>
-                          </div>
-
-                          {/* Dynamic Schema-based or Fallback Editor Fields */}
-                          <div className="space-y-4 pt-2 border-t border-border/20 mt-1">
-                            {schema
-                              ? schema.fields.map((field) =>
-                                  renderSchemaField(mod, field),
-                                )
-                              : renderFallbackEditor(mod)}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Add New Module Form */}
-                  <div className="border border-dashed border-border/60 bg-muted/5 rounded-lg p-3 space-y-3">
-                    <span className="text-[11px] font-semibold text-foreground/80 block">
-                      Tambah Modul Baru
-                    </span>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <Label className="text-[9px] text-muted-foreground">
-                          Nama Modul
-                        </Label>
-                        <Input
-                          placeholder="e.g. Shopee 1"
-                          value={newModuleName}
-                          onChange={(e) => setNewModuleName(e.target.value)}
-                          className="h-8 text-xs"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[9px] text-muted-foreground">
-                          Tipe Modul
-                        </Label>
-                        <Select
-                          value={newModuleType}
-                          onValueChange={setNewModuleType}
-                        >
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="Pilih tipe..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem
-                              value="shopee-order"
-                              className="text-xs"
-                            >
-                              Shopee Order
-                            </SelectItem>
-                            <SelectItem value="netflix" className="text-xs">
-                              Netflix
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                    <div className="flex justify-end items-center gap-2">
-                      <Button
-                        size="sm"
-                        onClick={handleAddModule}
-                        className="h-7.5 text-[10px] cursor-pointer"
-                      >
-                        <Plus className="size-3 mr-1" /> Add
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="text-center py-20 text-xs text-muted-foreground italic flex flex-col items-center gap-2">
-                <Settings className="size-8 text-muted-foreground/40" />
-                Konfigurasi belum dimuat. Klik tombol Muat Config saat
-                diperlukan.
-              </div>
-            )}
-          </CardContent>
-
-          <CardFooter className="border-t border-border/30 p-4 bg-muted/5 flex justify-end gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleLoadConfig}
-              disabled={!isWsConnected || isLoadingConfig || isSavingConfig}
-              className="text-xs cursor-pointer h-9 px-4"
-            >
-              {isLoadingConfig
-                ? "Memuat..."
-                : config
-                  ? "Muat Ulang Config"
-                  : "Muat Config"}
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={handleSaveConfig}
-              disabled={!config || isSavingConfig || isLoadingConfig}
-              className="text-xs cursor-pointer h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/95"
-            >
-              {isSavingConfig ? (
-                <>
-                  <RefreshCw className="size-3.5 mr-1.5 animate-spin" />
-                  Menerapkan...
-                </>
-              ) : (
-                <>
-                  <Save className="size-3.5 mr-1.5" />
-                  Simpan & Terapkan
-                </>
-              )}
-            </Button>
-          </CardFooter>
-        </Card>
+        {activeTab === "tindakan" && (
+          <AttentionTab
+            botName={botName}
+            botStatus={botStatus}
+            requestId={search.request}
+          />
+        )}
       </div>
     </div>
   );
