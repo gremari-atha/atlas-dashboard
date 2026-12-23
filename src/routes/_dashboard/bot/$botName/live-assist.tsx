@@ -99,6 +99,7 @@ function LiveAssistRoute() {
   const frameTimesRef = useRef<number[]>([]);
   const lastMoveSentRef = useRef(0);
   const pointerDownRef = useRef(false);
+  const inputCountRef = useRef(0);
 
   const goToActions = useCallback(() => {
     if (!requestId) return;
@@ -120,6 +121,7 @@ function LiveAssistRoute() {
     rejectedRef.current = false;
     finalRef.current = false;
     frameTimesRef.current = [];
+    inputCountRef.current = 0;
     if (!requestId) {
       setStatus("invalid");
       return;
@@ -155,6 +157,19 @@ function LiveAssistRoute() {
 
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    // Input events (especially pointer moves) can arrive at 60Hz; update the
+    // counter in batches so sending input does not trigger a React render per event.
+    const interval = setInterval(() => {
+      setStats((current) =>
+        current.inputs === inputCountRef.current
+          ? current
+          : { ...current, inputs: inputCountRef.current },
+      );
+    }, 200);
     return () => clearInterval(interval);
   }, []);
 
@@ -294,7 +309,7 @@ function LiveAssistRoute() {
         ...payload,
       });
       if (accepted) {
-        setStats((current) => ({ ...current, inputs: current.inputs + 1 }));
+        inputCountRef.current += 1;
       }
     },
     [canInput, frame, requestId, send],
